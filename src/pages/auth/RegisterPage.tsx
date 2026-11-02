@@ -54,7 +54,7 @@ export const RegisterPage: React.FC = () => {
   const organizationTypes =
     serverOrgTypes.length > 0
       ? serverOrgTypes
-      : ["Government", "Private", "NGO", "Cooperative", "Other"];
+      : ["Government", "Business", "NGO", "Other"];
 
   const {
     register,

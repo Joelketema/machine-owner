@@ -12,7 +12,7 @@ import { extractErrorMessage } from "@/utils/errors";
 export const ConfirmMobilePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const initialMobile = searchParams.get("mobile") || "";
+  const initialMobile = searchParams.get("mobile") || localStorage.getItem("zmachineOwner_tempMobile") || "";
 
   const confirmMutation = useConfirmMobileMutation();
 
@@ -34,6 +34,7 @@ export const ConfirmMobilePage: React.FC = () => {
         mobile: data.mobile.trim(),
         otp: data.otp.trim(),
       });
+      localStorage.removeItem("zmachineOwner_tempMobile");
       toast.success("Mobile number verified successfully! You can now sign in.");
       navigate("/login");
     } catch (err: any) {
