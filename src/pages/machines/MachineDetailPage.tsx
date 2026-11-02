@@ -5,7 +5,6 @@ import {
   Truck,
   Calendar,
   MapPin,
-  Clock,
   Layers,
   FileText,
   Trash2,
@@ -13,6 +12,18 @@ import {
   Edit2,
   Check,
   X,
+  ShieldCheck,
+  ShieldAlert,
+  Fuel,
+  Gauge,
+  Zap,
+  Weight,
+  Maximize2,
+  User,
+  Phone,
+  Building,
+  CheckCircle2,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -27,12 +38,13 @@ import {
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 import { formatTypeName } from "@/utils/formatters";
+import { getModelImageUrl } from "@/utils/modelImage";
 
 export const MachineDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // Dialog and inline editing states - MUST stay at top level before early returns
+  // Confirmation dialog state (always placed before early returns)
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -42,6 +54,7 @@ export const MachineDetailPage: React.FC = () => {
     onConfirm: () => Promise<void>;
   } | null>(null);
 
+  // In-line property editing state
   const [editingProperty, setEditingProperty] = useState<string | null>(null);
   const [propertyNewValue, setPropertyNewValue] = useState("");
 
@@ -60,12 +73,17 @@ export const MachineDetailPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto pb-12">
-        <div className="h-8 w-40 bg-muted/60 animate-pulse rounded-lg" />
-        <div className="h-64 bg-card rounded-2xl border border-border animate-pulse" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="h-72 bg-card rounded-2xl border border-border animate-pulse" />
-          <div className="md:col-span-2 h-72 bg-card rounded-2xl border border-border animate-pulse" />
+      <div className="space-y-6 max-w-7xl mx-auto pb-16">
+        <div className="h-8 w-44 bg-muted/60 animate-pulse rounded-lg" />
+        <div className="h-44 bg-card rounded-2xl border border-border animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 bg-card rounded-2xl border border-border animate-pulse" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="h-96 bg-card rounded-2xl border border-border animate-pulse" />
+          <div className="lg:col-span-2 h-96 bg-card rounded-2xl border border-border animate-pulse" />
         </div>
       </div>
     );
@@ -73,27 +91,42 @@ export const MachineDetailPage: React.FC = () => {
 
   if (isError || !machine) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
+      <div className="flex flex-col items-center justify-center py-24 text-center max-w-md mx-auto">
         <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-4">
           <Truck className="w-8 h-8" />
         </div>
         <h2 className="text-xl font-bold text-foreground">Machine Not Found</h2>
-        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
-          We could not load machine #{id}. It may have been removed or you do not have permission to view it.
+        <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+          We could not load machine #{id}. It may have been removed or you do not have permission to access it.
         </p>
         <button
           onClick={() => navigate("/machines")}
-          className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+          className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Fleet</span>
+          <span>Return to Machines List</span>
         </button>
       </div>
     );
   }
 
   const currentStatus = machine.currentStatus || "AVAILABLE";
+  const registrationStatus = machine.registrationStatus || "PENDING";
+  const isApproved = registrationStatus === "APPROVED";
 
+  const machineModel = machine.machineModel;
+  const subClass = machineModel?.subClassificationDto;
+  const classification = subClass?.classification;
+  const owner = machine.owner;
+
+  // Resolve thumbnail image
+  const modelImageUrl =
+    getModelImageUrl(machineModel?.slug) ||
+    machine.image ||
+    (machineModel as any)?.imageUrl ||
+    null;
+
+  // Status changer handler
   const handleStatusChange = (newStatus: string) => {
     if (!id || !machine || newStatus === currentStatus) return;
     const variant =
@@ -102,37 +135,39 @@ export const MachineDetailPage: React.FC = () => {
         : newStatus === "MAINTENANCE"
         ? "warning"
         : "primary";
+
     setConfirmModal({
       isOpen: true,
-      title: "Update Operating Status",
+      title: "Update Machine Operating Status",
       description: `Change operating status of machine "${machine.license}" from ${formatTypeName(currentStatus)} to ${formatTypeName(newStatus)}?`,
       confirmText: `Set to ${formatTypeName(newStatus)}`,
       variant,
       onConfirm: async () => {
         try {
           await updateStatusMutation.mutateAsync({ id, status: newStatus });
-          toast.success(`Machine status updated to ${formatTypeName(newStatus)}.`);
+          toast.success(`Operating status updated to ${formatTypeName(newStatus)}.`);
           setConfirmModal(null);
           refetch();
         } catch {
-          toast.error("Failed to update status.");
+          toast.error("Failed to update machine operating status.");
         }
       },
     });
   };
 
+  // Delete handler
   const handleDelete = () => {
     if (!id || !machine) return;
     setConfirmModal({
       isOpen: true,
-      title: "Delete Machine",
-      description: `Are you sure you want to permanently delete machine "${machine.license}" (Unit #${machine.id})? This action cannot be undone.`,
-      confirmText: "Delete Machine",
+      title: "Delete Machine Unit",
+      description: `Are you sure you want to permanently delete machine "${machine.license}" (Unit #${machine.id})? This will remove all associated telemetry and records from the fleet.`,
+      confirmText: "Delete Permanently",
       variant: "danger",
       onConfirm: async () => {
         try {
           await deleteMutation.mutateAsync(id);
-          toast.success("Machine deleted successfully.");
+          toast.success("Machine unit successfully deleted.");
           setConfirmModal(null);
           navigate("/machines");
         } catch {
@@ -142,6 +177,7 @@ export const MachineDetailPage: React.FC = () => {
     });
   };
 
+  // Start inline edit
   const handleStartEditProperty = (prop: string, currentValue: any) => {
     setEditingProperty(prop);
     setPropertyNewValue(
@@ -151,6 +187,7 @@ export const MachineDetailPage: React.FC = () => {
     );
   };
 
+  // Save inline edit
   const handleSaveProperty = async () => {
     if (!id || !editingProperty) return;
     try {
@@ -166,7 +203,7 @@ export const MachineDetailPage: React.FC = () => {
           value: propertyNewValue,
         });
       }
-      toast.success(`Property "${editingProperty}" updated.`);
+      toast.success(`Property "${editingProperty}" saved successfully.`);
       setEditingProperty(null);
       refetch();
     } catch {
@@ -174,186 +211,342 @@ export const MachineDetailPage: React.FC = () => {
     }
   };
 
+  // Editable properties list matching the API schema
   const editableProperties = [
-    { key: "license", label: "License Plate", value: machine.license },
-    { key: "description", label: "Description", value: machine.description },
+    { key: "license", label: "License Plate", value: machine.license, type: "text" },
     {
-      key: "yearManufactured",
-      label: "Year Manufactured",
-      value: machine.yearManufactured,
+      key: "currentStatus",
+      label: "Operating Status",
+      value: machine.currentStatus,
+      type: "select",
+      options: machineStatuses.length > 0 ? machineStatuses : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"],
     },
-    {
-      key: "activeLocation",
-      label: "Location Area ID",
-      value: machine.activeLocation,
-    },
+    { key: "yearManufactured", label: "Year Manufactured", value: machine.yearManufactured || "N/A", type: "number" },
+    { key: "activeLocation", label: "Location Zone ID", value: machine.activeLocation ?? "None", type: "text" },
+    { key: "description", label: "Description / Notes", value: machine.description || "None", type: "textarea" },
+    { key: "type", label: "Equipment Type", value: machine.type || classification?.type || "Standard", type: "text" },
   ];
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
-      {/* Back button */}
-      <div>
+    <div className="space-y-6 max-w-7xl mx-auto pb-20">
+      {/* Navigation & Breadcrumbs */}
+      <div className="flex items-center justify-between gap-4">
         <button
           onClick={() => navigate("/machines")}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors group"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Fleet</span>
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+          <span>Back to Machine Fleet</span>
         </button>
+
+        <div className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
+          <span>Machine Unit</span>
+          <span className="text-foreground font-semibold">#{machine.id}</span>
+        </div>
       </div>
 
-      {/* Header banner */}
+      {/* Main Header Banner */}
       <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center font-bold text-xl shadow-sm">
-              <Truck className="w-7 h-7" />
+            <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-2xl shadow-sm shrink-0">
+              <Truck className="w-8 h-8" />
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl font-black tracking-tight text-foreground">
+
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-2xl font-black font-mono tracking-tight text-foreground">
                   {machine.license}
                 </h1>
                 <StatusBadge status={currentStatus} />
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-muted text-muted-foreground">
-                  Unit #{machine.id}
-                </span>
+                {isApproved ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Verified Unit</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    <span>Verification Pending</span>
+                  </span>
+                )}
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {(typeof machine.model === "object" ? machine.model?.name : machine.model) ||
-                  machine.machineModel?.name ||
-                  "Equipment Model"}{" "}
-                •{" "}
-                {(typeof (machine as any).manufacturer === "object"
-                  ? (machine as any).manufacturer?.name
-                  : (machine as any).manufacturer) ||
-                  ((machine.machineModel as any)?.manufacturer?.name || machine.machineModel?.manufacturerName) ||
-                  "Standard OEM"}
+
+              <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+                <span className="font-semibold text-foreground">
+                  {machineModel?.description || machineModel?.name || "Equipment Model"}
+                </span>
+                {subClass?.name && (
+                  <>
+                    <span>•</span>
+                    <span>{subClass.name}</span>
+                  </>
+                )}
+                {classification?.name && (
+                  <>
+                    <span>•</span>
+                    <span className="px-2 py-0.5 rounded-md bg-muted text-foreground text-[10px] font-bold uppercase tracking-wider">
+                      {classification.name}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <select
-              value={currentStatus}
-              onChange={(e) => handleStatusChange(e.target.value)}
-              className="px-3 py-2 rounded-xl text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors"
-            >
-              {(machineStatuses.length > 0
-                ? machineStatuses
-                : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"]
-              ).map((st) => (
-                <option key={st} value={st}>
-                  Status: {formatTypeName(st)}
-                </option>
-              ))}
-            </select>
+          {/* Quick Action Controls */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground font-medium hidden sm:inline-block">
+                Status:
+              </span>
+              <select
+                value={currentStatus}
+                onChange={(e) => handleStatusChange(e.target.value)}
+                disabled={updateStatusMutation.isPending}
+                className="px-3 py-2 rounded-xl text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-primary shadow-sm disabled:opacity-50"
+              >
+                {(machineStatuses.length > 0
+                  ? machineStatuses
+                  : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"]
+                ).map((st) => (
+                  <option key={st} value={st}>
+                    {formatTypeName(st)}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <button
               onClick={handleDelete}
               disabled={deleteMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 border border-rose-500/20 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-500/10 border border-rose-500/20 transition-colors disabled:opacity-50 shadow-sm"
               title="Delete machine unit"
             >
-              <Trash2 className="w-4 h-4" />
-              <span>Delete</span>
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete Unit</span>
             </button>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Model details & specs */}
-        <div className="space-y-6">
-          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Equipment Profile
-            </h3>
+      {/* Key Stats Row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <Gauge className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[11px] text-muted-foreground font-medium">Operating Status</p>
+            <p className="text-sm font-bold text-foreground mt-0.5">{formatTypeName(currentStatus)}</p>
+          </div>
+        </div>
 
-            <div className="aspect-video w-full rounded-xl bg-muted/30 border border-border flex items-center justify-center overflow-hidden">
-              {machine.image ||
-              (machine.machineModel as any)?.imageUrl ||
-              (typeof machine.model === "object" ? machine.model?.imageUrl : null) ? (
+        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[11px] text-muted-foreground font-medium">Platform Status</p>
+            <p className="text-sm font-bold text-foreground mt-0.5">{registrationStatus}</p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <Calendar className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[11px] text-muted-foreground font-medium">Manufactured Year</p>
+            <p className="text-sm font-bold text-foreground mt-0.5">
+              {machine.yearManufactured && machine.yearManufactured > 0 ? machine.yearManufactured : "Not specified"}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+            <MapPin className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[11px] text-muted-foreground font-medium">Assigned Location</p>
+            <p className="text-sm font-bold text-foreground mt-0.5">
+              {machine.activeLocation != null ? `Zone #${machine.activeLocation}` : "Default Yard"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column: Equipment Profile & Technical Specs */}
+        <div className="space-y-6">
+          {/* Model Card */}
+          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-primary" />
+                <span>Equipment Model</span>
+              </h3>
+              {machineModel?.id && (
+                <span className="text-[10px] font-mono font-bold bg-muted px-2 py-0.5 rounded text-muted-foreground">
+                  Model #{machineModel.id}
+                </span>
+              )}
+            </div>
+
+            {/* Model Image Preview */}
+            <div className="aspect-[4/3] w-full rounded-xl bg-muted/30 border border-border flex items-center justify-center p-4 overflow-hidden relative group">
+              {modelImageUrl ? (
                 <img
-                  src={
-                    machine.image ||
-                    (machine.machineModel as any)?.imageUrl ||
-                    (typeof machine.model === "object" ? machine.model?.imageUrl : "")
-                  }
-                  alt={machine.license || "Machine"}
-                  className="w-full h-full object-cover"
+                  src={modelImageUrl}
+                  alt={machineModel?.name || machine.license}
+                  className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200 drop-shadow-md"
                 />
               ) : (
-                <div className="flex flex-col items-center justify-center text-muted-foreground/60 gap-1">
-                  <ImageOff className="w-8 h-8" />
-                  <span className="text-[11px] font-medium">No Model Image</span>
+                <div className="flex flex-col items-center justify-center text-muted-foreground/60 gap-1.5">
+                  <ImageOff className="w-10 h-10 stroke-[1.5]" />
+                  <span className="text-xs font-medium">Model Preview Unavailable</span>
                 </div>
               )}
             </div>
 
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5" /> Model
-                </span>
-                <span className="font-semibold text-foreground">
-                  {(typeof machine.model === "object" ? machine.model?.name : machine.model) ||
-                    machine.machineModel?.name ||
-                    "N/A"}
-                </span>
+            {/* Model Information */}
+            <div className="space-y-3 pt-1">
+              <div>
+                <h4 className="text-sm font-bold text-foreground">
+                  {machineModel?.name || "Equipment Model"}
+                </h4>
+                {machineModel?.description && (
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                    {machineModel.description}
+                  </p>
+                )}
               </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5" /> Manufacturer
-                </span>
-                <span className="font-semibold text-foreground">
-                  {(typeof (machine as any).manufacturer === "object"
-                    ? (machine as any).manufacturer?.name
-                    : (machine as any).manufacturer) ||
-                    ((machine.machineModel as any)?.manufacturer?.name || machine.machineModel?.manufacturerName) ||
-                    "N/A"}
-                </span>
+
+              <div className="divide-y divide-border/60 text-xs">
+                {classification?.name && (
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-muted-foreground">Category</span>
+                    <span className="font-bold text-foreground">{classification.name}</span>
+                  </div>
+                )}
+                {subClass?.name && (
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-muted-foreground">Sub-Classification</span>
+                    <span className="font-semibold text-foreground">{subClass.name}</span>
+                  </div>
+                )}
+                {classification?.isoName && (
+                  <div className="py-2 flex items-center justify-between">
+                    <span className="text-muted-foreground">ISO Designation</span>
+                    <span className="font-semibold text-foreground">{classification.isoName}</span>
+                  </div>
+                )}
               </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" /> Manufactured
-                </span>
-                <span className="font-semibold text-foreground">
-                  {machine.yearManufactured || "N/A"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5" /> Location
-                </span>
-                <span className="font-semibold text-foreground">
-                  {machine.activeLocation ? `Zone #${machine.activeLocation}` : "Active Base"}
-                </span>
-              </div>
-              {machine.createdAt && (
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" /> Added Date
-                  </span>
-                  <span className="font-semibold text-foreground">
-                    {new Date(machine.createdAt).toLocaleDateString()}
-                  </span>
+
+              {classification?.description && (
+                <div className="p-3 rounded-xl bg-muted/40 border border-border/60 text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="font-semibold text-foreground mb-0.5">Application:</p>
+                  {classification.description}
                 </div>
               )}
             </div>
           </div>
+
+          {/* Technical Specifications */}
+          {machineModel && (
+            <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-primary" />
+                <span>Technical Specifications</span>
+              </h3>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                {machineModel.fuelType && (
+                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
+                      <Fuel className="w-3 h-3" />
+                      <span>Fuel Type</span>
+                    </div>
+                    <p className="text-xs font-bold text-foreground mt-1">{machineModel.fuelType}</p>
+                  </div>
+                )}
+
+                {machineModel.horsePower !== undefined && (
+                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
+                      <Zap className="w-3 h-3" />
+                      <span>Horsepower</span>
+                    </div>
+                    <p className="text-xs font-bold text-foreground mt-1">
+                      {machineModel.horsePower > 0 ? `${machineModel.horsePower} HP` : "N/A"}
+                    </p>
+                  </div>
+                )}
+
+                {machineModel.speedInKmh !== undefined && (
+                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
+                      <Gauge className="w-3 h-3" />
+                      <span>Max Speed</span>
+                    </div>
+                    <p className="text-xs font-bold text-foreground mt-1">
+                      {machineModel.speedInKmh > 0 ? `${machineModel.speedInKmh} km/h` : "N/A"}
+                    </p>
+                  </div>
+                )}
+
+                {machineModel.fuelConsumptionHourly !== undefined && (
+                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
+                      <Fuel className="w-3 h-3" />
+                      <span>Fuel / Hour</span>
+                    </div>
+                    <p className="text-xs font-bold text-foreground mt-1">
+                      {machineModel.fuelConsumptionHourly > 0
+                        ? `${machineModel.fuelConsumptionHourly} L/h`
+                        : "N/A"}
+                    </p>
+                  </div>
+                )}
+
+                {machineModel.weight !== undefined && (
+                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
+                      <Weight className="w-3 h-3" />
+                      <span>Weight</span>
+                    </div>
+                    <p className="text-xs font-bold text-foreground mt-1">
+                      {machineModel.weight > 0 ? `${machineModel.weight} kg` : "N/A"}
+                    </p>
+                  </div>
+                )}
+
+                {(machineModel.lengthInMeter || machineModel.widthInMeter || machineModel.heightInMeter) ? (
+                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
+                      <Maximize2 className="w-3 h-3" />
+                      <span>Dimensions (L×W×H)</span>
+                    </div>
+                    <p className="text-xs font-bold text-foreground mt-1">
+                      {`${machineModel.lengthInMeter || 0}×${machineModel.widthInMeter || 0}×${machineModel.heightInMeter || 0}m`}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right Column: Editable Properties */}
+        {/* Right Column: Editable Properties, Owner Info & Notes */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
+          {/* Editable Properties Grid */}
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-border">
               <div>
-                <h3 className="text-sm font-bold text-foreground">
-                  Machine Properties & Specifications
-                </h3>
+                <h3 className="text-sm font-bold text-foreground">Machine Properties & Identification</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Click the edit icon on any property to update live values on the owner network.
+                  Directly editable fields synced in real-time with the central fleet registry.
                 </p>
               </div>
             </div>
@@ -361,36 +554,61 @@ export const MachineDetailPage: React.FC = () => {
             <div className="divide-y divide-border">
               {editableProperties.map((prop) => {
                 const isEditing = editingProperty === prop.key;
+
                 return (
                   <div
                     key={prop.key}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
-                    <div className="w-48 font-medium text-muted-foreground">
+                    <div className="w-48 font-semibold text-muted-foreground">
                       {prop.label}
                     </div>
 
                     <div className="flex-1 flex items-center justify-between gap-3">
                       {isEditing ? (
-                        <div className="flex items-center gap-2 w-full max-w-sm">
-                          <input
-                            type="text"
-                            value={propertyNewValue}
-                            onChange={(e) => setPropertyNewValue(e.target.value)}
-                            className="w-full px-3 py-1.5 text-xs rounded-lg border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                            autoFocus
-                          />
+                        <div className="flex items-center gap-2 w-full max-w-md">
+                          {prop.type === "select" ? (
+                            <select
+                              value={propertyNewValue}
+                              onChange={(e) => setPropertyNewValue(e.target.value)}
+                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                              autoFocus
+                            >
+                              {(prop.options || []).map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {formatTypeName(opt)}
+                                </option>
+                              ))}
+                            </select>
+                          ) : prop.type === "textarea" ? (
+                            <textarea
+                              value={propertyNewValue}
+                              onChange={(e) => setPropertyNewValue(e.target.value)}
+                              rows={2}
+                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                              autoFocus
+                            />
+                          ) : (
+                            <input
+                              type={prop.type || "text"}
+                              value={propertyNewValue}
+                              onChange={(e) => setPropertyNewValue(e.target.value)}
+                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                              autoFocus
+                            />
+                          )}
+
                           <button
                             onClick={handleSaveProperty}
                             disabled={updatePropertyMutation.isPending || updateStatusMutation.isPending}
-                            className="p-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
-                            title="Save"
+                            className="p-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 shrink-0"
+                            title="Save changes"
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => setEditingProperty(null)}
-                            className="p-1.5 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                            className="p-2 rounded-xl bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
                             title="Cancel"
                           >
                             <X className="w-3.5 h-3.5" />
@@ -398,17 +616,23 @@ export const MachineDetailPage: React.FC = () => {
                         </div>
                       ) : (
                         <>
-                          <span className="font-semibold text-foreground">
-                            {prop.value != null && String(prop.value) !== ""
-                              ? String(prop.value)
-                              : "—"}
-                          </span>
+                          <div className="font-semibold text-foreground font-mono">
+                            {prop.key === "currentStatus" ? (
+                              <StatusBadge status={String(prop.value)} />
+                            ) : prop.value != null && String(prop.value).trim() !== "" ? (
+                              String(prop.value)
+                            ) : (
+                              <span className="text-muted-foreground/60 italic font-sans">None</span>
+                            )}
+                          </div>
+
                           <button
                             onClick={() => handleStartEditProperty(prop.key, prop.value)}
-                            className="p-1 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-                            title="Edit"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                            title="Edit this property"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3 h-3" />
+                            <span>Edit</span>
                           </button>
                         </>
                       )}
@@ -419,14 +643,58 @@ export const MachineDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Description Card */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
-            <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
+          {/* Owner Account Registry Info */}
+          {owner && (
+            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <User className="w-4 h-4 text-primary" />
+                <span>Registered Ownership Profile</span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-1">
+                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                  <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                    <User className="w-3.5 h-3.5" /> Account Username
+                  </span>
+                  <p className="font-bold text-foreground font-mono">{owner.username}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                  <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                    <Phone className="w-3.5 h-3.5" /> Contact Phone
+                  </span>
+                  <p className="font-bold text-foreground font-mono">{owner.mobile}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                  <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                    <Building className="w-3.5 h-3.5" /> Operating Region
+                  </span>
+                  <p className="font-bold text-foreground">{owner.region || "Addis Ababa"}</p>
+                </div>
+
+                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                  <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+                    <ShieldCheck className="w-3.5 h-3.5" /> Owner Status
+                  </span>
+                  <p className="font-bold text-emerald-600 dark:text-emerald-400">
+                    {owner.registrationStatus || "ACTIVE"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Deployment Description & Notes Card */}
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-2">
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
               <FileText className="w-4 h-4 text-muted-foreground" />
-              Machine Description & Notes
+              <span>Machine Deployment Notes</span>
             </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">
-              {machine.description || "No specific deployment notes recorded for this machine unit."}
+            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap bg-muted/20 p-4 rounded-xl border border-border/40">
+              {machine.description && machine.description.trim() !== ""
+                ? machine.description
+                : "No specific deployment notes recorded for this unit. Click 'Edit' above on the description property to add job site or maintenance notes."}
             </p>
           </div>
         </div>
