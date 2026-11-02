@@ -1,131 +1,107 @@
 import React, { useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import {
-  Truck,
   ArrowLeft,
-  ShieldCheck,
-  ShieldAlert,
-  CheckCircle2,
-  RefreshCw,
-  Building2,
+  Truck,
   Calendar,
-  Layers,
-  Fuel,
   MapPin,
-  Check,
-  X,
-  Edit2,
+  Clock,
+  Layers,
+  FileText,
   Trash2,
   ImageOff,
+  Edit2,
+  Check,
+  X,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   useGetMachineDetail,
-  useGetMachineProperties,
   useGetMachineStatuses,
 } from "@/services/api/queries/useMachineQueries";
 import {
-  useApproveMachineMutation,
+  useUpdateMachineStatusMutation,
   useUpdateMachinePropertyMutation,
-  useUpdateMachineRegistrationMutation,
   useDeleteMachineMutation,
 } from "@/services/api/mutations/useMachineMutations";
-import {
-  getFieldLabel,
-  getFieldHint,
-  getFieldOptions,
-  formatFieldValue,
-} from "@/utils/propertyFormatters";
-import { formatTypeName } from "@/utils/formatters";
-import { getModelImageUrl } from "@/utils/modelImage";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
-import { toast } from "sonner";
+import { formatTypeName } from "@/utils/formatters";
 
 export const MachineDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const {
-    data: machine,
-    isLoading,
-    refetch,
-    isRefetching,
-  } = useGetMachineDetail(id || null);
-
-  const { data: properties = [] } = useGetMachineProperties();
-  const { data: machineStatuses = [] } = useGetMachineStatuses();
-
-  const approveMutation = useApproveMachineMutation();
-  const updatePropertyMutation = useUpdateMachinePropertyMutation();
-  const updateRegistrationMutation = useUpdateMachineRegistrationMutation();
-  const deleteMutation = useDeleteMachineMutation();
-
-  // Inline edit state
-  const [editingProperty, setEditingProperty] = useState<string | null>(null);
-  const [propertyNewValue, setPropertyNewValue] = useState<string>("");
-
-  // Confirmation modal state
+  // Dialog and inline editing states - MUST stay at top level before early returns
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
     title: string;
     description: string;
-    confirmText: string;
-    variant: "danger" | "warning" | "success" | "primary";
+    confirmText?: string;
+    variant?: "danger" | "primary" | "warning" | "success";
     onConfirm: () => Promise<void>;
   } | null>(null);
 
+  const [editingProperty, setEditingProperty] = useState<string | null>(null);
+  const [propertyNewValue, setPropertyNewValue] = useState("");
+
+  const {
+    data: machine,
+    isLoading,
+    isError,
+    refetch,
+  } = useGetMachineDetail(id || null);
+
+  const { data: machineStatuses = [] } = useGetMachineStatuses();
+
+  const updateStatusMutation = useUpdateMachineStatusMutation();
+  const updatePropertyMutation = useUpdateMachinePropertyMutation();
+  const deleteMutation = useDeleteMachineMutation();
+
   if (isLoading) {
     return (
-      <div className="py-24 text-center">
-        <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3 text-primary" />
-        <p className="text-sm font-semibold text-foreground">Loading machine profile...</p>
-        <p className="text-xs text-muted-foreground mt-1">Retrieving machine specifications and ownership</p>
+      <div className="space-y-6 max-w-6xl mx-auto pb-12">
+        <div className="h-8 w-40 bg-muted/60 animate-pulse rounded-lg" />
+        <div className="h-64 bg-card rounded-2xl border border-border animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="h-72 bg-card rounded-2xl border border-border animate-pulse" />
+          <div className="md:col-span-2 h-72 bg-card rounded-2xl border border-border animate-pulse" />
+        </div>
       </div>
     );
   }
 
-  if (!machine) {
+  if (isError || !machine) {
     return (
-      <div className="py-24 text-center space-y-3">
-        <Truck className="w-12 h-12 mx-auto text-muted-foreground opacity-50" />
-        <h2 className="text-lg font-bold text-foreground">Machine Not Found</h2>
-        <p className="text-xs text-muted-foreground">The requested machine does not exist or has been removed.</p>
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-4">
+          <Truck className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-bold text-foreground">Machine Not Found</h2>
+        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+          We could not load machine #{id}. It may have been removed or you do not have permission to view it.
+        </p>
         <button
           onClick={() => navigate("/machines")}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold"
+          className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Machines</span>
+          <span>Back to Fleet</span>
         </button>
       </div>
     );
   }
 
-  const isApproved = machine.registrationStatus === "APPROVED";
-
-  const handleApprove = () => {
-    if (!id || !machine) return;
-    setConfirmModal({
-      isOpen: true,
-      title: "Approve Machine",
-      description: `Are you sure you want to approve machine "${machine.license}"? It will become verified and available for customer bookings.`,
-      confirmText: "Approve Machine",
-      variant: "success",
-      onConfirm: async () => {
-        try {
-          await approveMutation.mutateAsync(id);
-          toast.success("Machine approved successfully.");
-          setConfirmModal(null);
-          refetch();
-        } catch {
-          toast.error("Failed to approve machine.");
-        }
-      },
-    });
-  };
+  const currentStatus = machine.currentStatus || "AVAILABLE";
 
   const handleStatusChange = (newStatus: string) => {
     if (!id || !machine || newStatus === currentStatus) return;
-    const variant = newStatus === "UNAVAILABLE" ? "danger" : newStatus === "MAINTENANCE" ? "warning" : "primary";
+    const variant =
+      newStatus === "UNAVAILABLE"
+        ? "danger"
+        : newStatus === "MAINTENANCE"
+        ? "warning"
+        : "primary";
     setConfirmModal({
       isOpen: true,
       title: "Update Operating Status",
@@ -134,11 +110,7 @@ export const MachineDetailPage: React.FC = () => {
       variant,
       onConfirm: async () => {
         try {
-          await updatePropertyMutation.mutateAsync({
-            id,
-            property: "currentStatus",
-            value: newStatus,
-          });
+          await updateStatusMutation.mutateAsync({ id, status: newStatus });
           toast.success(`Machine status updated to ${formatTypeName(newStatus)}.`);
           setConfirmModal(null);
           refetch();
@@ -172,14 +144,18 @@ export const MachineDetailPage: React.FC = () => {
 
   const handleStartEditProperty = (prop: string, currentValue: any) => {
     setEditingProperty(prop);
-    setPropertyNewValue(currentValue != null && typeof currentValue !== "object" ? String(currentValue) : "");
+    setPropertyNewValue(
+      currentValue != null && typeof currentValue !== "object"
+        ? String(currentValue)
+        : ""
+    );
   };
 
   const handleSaveProperty = async () => {
     if (!id || !editingProperty) return;
     try {
-      if (editingProperty === "registrationStatus") {
-        await updateRegistrationMutation.mutateAsync({
+      if (editingProperty === "currentStatus") {
+        await updateStatusMutation.mutateAsync({
           id,
           status: propertyNewValue,
         });
@@ -190,130 +166,74 @@ export const MachineDetailPage: React.FC = () => {
           value: propertyNewValue,
         });
       }
-      toast.success(`${getFieldLabel(editingProperty)} updated successfully.`);
+      toast.success(`Property "${editingProperty}" updated.`);
       setEditingProperty(null);
       refetch();
     } catch {
-      toast.error(`Failed to update ${getFieldLabel(editingProperty)}.`);
+      toast.error(`Failed to update ${editingProperty}.`);
     }
   };
 
-  const statusColors: Record<string, string> = {
-    AVAILABLE: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    RENTED: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20",
-    MAINTENANCE: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    UNAVAILABLE: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-  };
-
-  const currentStatus = machine.currentStatus || "AVAILABLE";
-  const currentStatusBadgeClass =
-    statusColors[currentStatus] ||
-    "bg-muted text-muted-foreground border-border";
-
-  const modelImageUrl = getModelImageUrl(machine.machineModel?.slug);
+  const editableProperties = [
+    { key: "license", label: "License Plate", value: machine.license },
+    { key: "description", label: "Description", value: machine.description },
+    {
+      key: "yearManufactured",
+      label: "Year Manufactured",
+      value: machine.yearManufactured,
+    },
+    {
+      key: "activeLocation",
+      label: "Location Area ID",
+      value: machine.activeLocation,
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Top Navigation */}
-      <div className="flex items-center justify-between">
-        <Link
-          to="/machines"
+    <div className="space-y-6 max-w-6xl mx-auto pb-16">
+      {/* Back button */}
+      <div>
+        <button
+          onClick={() => navigate("/machines")}
           className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Machines</span>
-        </Link>
-
-        <button
-          onClick={() => refetch()}
-          disabled={isRefetching}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefetching ? "animate-spin" : ""}`} />
-          <span>Refresh</span>
+          <span>Back to Fleet</span>
         </button>
       </div>
 
-      {/* Main Header Banner */}
-      <div className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Header banner */}
+      <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-muted/60 border border-border flex items-center justify-center p-1.5 flex-shrink-0 overflow-hidden">
-              {modelImageUrl ? (
-                <img
-                  src={modelImageUrl}
-                  alt={machine.machineModel?.name || machine.license || "Machine"}
-                  className="w-full h-full object-contain"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              ) : (
-                <Truck className="w-8 h-8 text-primary" />
-              )}
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center font-bold text-xl shadow-sm">
+              <Truck className="w-7 h-7" />
             </div>
-
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl font-black text-foreground font-mono">
+                <h1 className="text-2xl font-black tracking-tight text-foreground">
                   {machine.license}
                 </h1>
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${currentStatusBadgeClass}`}
-                >
-                  <span>{formatTypeName(currentStatus)}</span>
+                <StatusBadge status={currentStatus} />
+                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-muted text-muted-foreground">
+                  Unit #{machine.id}
                 </span>
-                {isApproved ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Verified</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                    <ShieldAlert className="w-3.5 h-3.5" />
-                    <span>Pending</span>
-                  </span>
-                )}
               </div>
-
-              <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                <span>Unit ID: #{machine.id}</span>
-                {machine.machineModel?.name && (
-                  <>
-                    <span>•</span>
-                    <span className="font-semibold text-foreground">
-                      {machine.machineModel.name}
-                    </span>
-                  </>
-                )}
-                {machine.owner?.businessName && (
-                  <>
-                    <span>•</span>
-                    <span>Owner: {machine.owner.businessName}</span>
-                  </>
-                )}
-                {machine.yearManufactured ? (
-                  <>
-                    <span>•</span>
-                    <span>Year: {machine.yearManufactured}</span>
-                  </>
-                ) : null}
-              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {(typeof machine.model === "object" ? machine.model?.name : machine.model) ||
+                  machine.machineModel?.name ||
+                  "Equipment Model"}{" "}
+                •{" "}
+                {(typeof (machine as any).manufacturer === "object"
+                  ? (machine as any).manufacturer?.name
+                  : (machine as any).manufacturer) ||
+                  ((machine.machineModel as any)?.manufacturer?.name || machine.machineModel?.manufacturerName) ||
+                  "Standard OEM"}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {!isApproved && (
-              <button
-                onClick={handleApprove}
-                disabled={approveMutation.isPending}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-sm disabled:opacity-50"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{approveMutation.isPending ? "Approving..." : "Approve Machine"}</span>
-              </button>
-            )}
-
             <select
               value={currentStatus}
               onChange={(e) => handleStatusChange(e.target.value)}
@@ -335,251 +255,179 @@ export const MachineDetailPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-500/10 border border-rose-500/20 transition-colors disabled:opacity-50"
               title="Delete machine unit"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4" />
               <span>Delete</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Grid of Details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Model & Owner Summaries */}
-        <div className="lg:col-span-1 space-y-6">
-          {/* Machine Model Summary Card */}
-          <div className="p-5 rounded-2xl border border-border bg-card shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary" />
-              <span>Model & Classification</span>
+        {/* Left Column: Model details & specs */}
+        <div className="space-y-6">
+          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Equipment Profile
             </h3>
 
-            {modelImageUrl ? (
-              <div className="w-full h-36 rounded-xl bg-muted/30 border border-border/80 flex items-center justify-center p-2.5 overflow-hidden group">
+            <div className="aspect-video w-full rounded-xl bg-muted/30 border border-border flex items-center justify-center overflow-hidden">
+              {machine.image ||
+              (machine.machineModel as any)?.imageUrl ||
+              (typeof machine.model === "object" ? machine.model?.imageUrl : null) ? (
                 <img
-                  src={modelImageUrl}
-                  alt={machine.machineModel?.name || "Model image"}
-                  className="max-h-full max-w-full object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-200"
+                  src={
+                    machine.image ||
+                    (machine.machineModel as any)?.imageUrl ||
+                    (typeof machine.model === "object" ? machine.model?.imageUrl : "")
+                  }
+                  alt={machine.license || "Machine"}
+                  className="w-full h-full object-cover"
                 />
-              </div>
-            ) : (
-              <div className="w-full h-24 rounded-xl bg-muted/20 border border-dashed border-border flex flex-col items-center justify-center gap-1.5 p-3 text-muted-foreground">
-                <ImageOff className="w-5 h-5 stroke-[1.5] text-muted-foreground/60" />
-                <span className="text-[11px] font-medium">No Model Image Available</span>
-              </div>
-            )}
+              ) : (
+                <div className="flex flex-col items-center justify-center text-muted-foreground/60 gap-1">
+                  <ImageOff className="w-8 h-8" />
+                  <span className="text-[11px] font-medium">No Model Image</span>
+                </div>
+              )}
+            </div>
 
-            {machine.machineModel?.description && (
-              <p className="text-xs text-muted-foreground leading-relaxed bg-muted/30 p-2.5 rounded-xl border border-border/60">
-                {machine.machineModel.description}
-              </p>
-            )}
-
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-border/50">
-                <span className="text-muted-foreground">Model Name</span>
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5" /> Model
+                </span>
                 <span className="font-semibold text-foreground">
-                  {machine.machineModel?.name || "Standard Model"}
+                  {(typeof machine.model === "object" ? machine.model?.name : machine.model) ||
+                    machine.machineModel?.name ||
+                    "N/A"}
                 </span>
               </div>
-
-              {machine.machineModel?.slug && (
-                <div className="flex justify-between py-1.5 border-b border-border/50">
-                  <span className="text-muted-foreground">Model Slug</span>
-                  <span className="font-mono text-muted-foreground text-[11px]">
-                    {machine.machineModel.slug}
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5">
+                  <Truck className="w-3.5 h-3.5" /> Manufacturer
+                </span>
+                <span className="font-semibold text-foreground">
+                  {(typeof (machine as any).manufacturer === "object"
+                    ? (machine as any).manufacturer?.name
+                    : (machine as any).manufacturer) ||
+                    ((machine.machineModel as any)?.manufacturer?.name || machine.machineModel?.manufacturerName) ||
+                    "N/A"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" /> Manufactured
+                </span>
+                <span className="font-semibold text-foreground">
+                  {machine.yearManufactured || "N/A"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5" /> Location
+                </span>
+                <span className="font-semibold text-foreground">
+                  {machine.activeLocation ? `Zone #${machine.activeLocation}` : "Active Base"}
+                </span>
+              </div>
+              {machine.createdAt && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" /> Added Date
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    {new Date(machine.createdAt).toLocaleDateString()}
                   </span>
                 </div>
               )}
-
-              <div className="flex justify-between py-1.5 border-b border-border/50">
-                <span className="text-muted-foreground">Sub-Classification</span>
-                <span className="font-semibold text-foreground">
-                  {machine.machineModel?.subClassificationDto?.name || "Excavator & Plant"}
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1.5 border-b border-border/50">
-                <span className="text-muted-foreground">Fuel Type</span>
-                <span className="font-semibold text-foreground flex items-center gap-1">
-                  <Fuel className="w-3 h-3 text-amber-500" />
-                  <span>{machine.machineModel?.fuelType || "Diesel"}</span>
-                </span>
-              </div>
-
-              <div className="flex justify-between py-1.5 border-b border-border/50">
-                <span className="text-muted-foreground">Manufacture Year</span>
-                <span className="font-semibold text-foreground flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-muted-foreground" />
-                  <span>{machine.yearManufactured || "N/A"}</span>
-                </span>
-              </div>
             </div>
-          </div>
-
-          {/* Owner Summary Card */}
-          <div className="p-5 rounded-2xl border border-border bg-card shadow-sm space-y-4">
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-primary" />
-              <span>Equipment Owner</span>
-            </h3>
-
-            {machine.owner ? (
-              <div className="space-y-3 text-xs">
-                <div>
-                  <Link
-                    to={`/accounts/owners/${machine.owner.id}`}
-                    className="font-bold text-foreground hover:text-primary transition-colors block"
-                  >
-                    {machine.owner.businessName}
-                  </Link>
-                  <span className="text-[11px] font-mono text-muted-foreground">
-                    @{machine.owner.username}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 pt-2 border-t border-border/50">
-                  <span className="text-muted-foreground">Phone:</span>
-                  <span className="font-mono text-foreground">{machine.owner.mobile}</span>
-                </div>
-
-                <div className="flex items-start gap-2 pt-1 border-t border-border/50">
-                  <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground leading-relaxed">
-                    {[machine.owner.city, machine.owner.region]
-                      .filter(Boolean)
-                      .join(", ") || "Ethiopia"}
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">No owner linked.</p>
-            )}
           </div>
         </div>
 
-        {/* Right Column: Machine Details Table */}
+        {/* Right Column: Editable Properties */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 rounded-2xl border border-border bg-card shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-bold text-foreground">
-                  Machine Details
+                  Machine Properties & Specifications
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  View and update operational fields, license registration, and equipment attributes.
+                  Click the edit icon on any property to update live values on the owner network.
                 </p>
               </div>
-
-              <span className="text-xs font-semibold text-muted-foreground bg-muted px-2.5 py-1 rounded-lg">
-                {properties.length} Fields
-              </span>
             </div>
 
-            <div className="rounded-xl border border-border overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-muted/40 border-b border-border text-muted-foreground uppercase text-[10px] font-bold">
-                  <tr>
-                    <th className="py-2.5 px-4 w-1/3">Field</th>
-                    <th className="py-2.5 px-4">Value</th>
-                    <th className="py-2.5 px-4 text-right w-24">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {properties.map((prop) => {
-                    const val = (machine as any)[prop];
-                    const isEditing = editingProperty === prop;
-                    let options = getFieldOptions(prop);
-                    if (prop === "currentStatus" && machineStatuses.length > 0) {
-                      options = machineStatuses.map((st) => ({
-                        value: st,
-                        label: formatTypeName(st),
-                      }));
-                    }
-                    const label = getFieldLabel(prop);
-                    const hint = getFieldHint(prop);
+            <div className="divide-y divide-border">
+              {editableProperties.map((prop) => {
+                const isEditing = editingProperty === prop.key;
+                return (
+                  <div
+                    key={prop.key}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="w-48 font-medium text-muted-foreground">
+                      {prop.label}
+                    </div>
 
-                    // Skip complex nested objects from raw inline editing if non-editable
-                    const isComplexObject = typeof val === "object" && val !== null;
-
-                    return (
-                      <tr key={prop} className="hover:bg-muted/20 transition-colors">
-                        <td className="py-3 px-4">
-                          <p className="font-semibold text-foreground">{label}</p>
-                          {hint && (
-                            <p className="text-[11px] text-muted-foreground">{hint}</p>
-                          )}
-                        </td>
-
-                        <td className="py-3 px-4">
-                          {isEditing ? (
-                            options ? (
-                              <select
-                                value={propertyNewValue}
-                                onChange={(e) => setPropertyNewValue(e.target.value)}
-                                className="px-2.5 py-1.5 rounded-lg border border-primary bg-card text-foreground text-xs w-full max-w-xs focus:outline-none"
-                                autoFocus
-                              >
-                                {options.map((opt) => (
-                                  <option key={opt.value} value={opt.value}>
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <input
-                                type="text"
-                                value={propertyNewValue}
-                                onChange={(e) => setPropertyNewValue(e.target.value)}
-                                className="px-2.5 py-1.5 rounded-lg border border-primary bg-card text-foreground text-xs w-full max-w-xs focus:outline-none"
-                                autoFocus
-                              />
-                            )
-                          ) : (
-                            <span className="text-foreground font-medium">
-                              {formatFieldValue(prop, val)}
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="py-3 px-4 text-right">
-                          {!isComplexObject ? (
-                            isEditing ? (
-                              <div className="flex items-center justify-end gap-1.5">
-                                <button
-                                  onClick={handleSaveProperty}
-                                  disabled={updatePropertyMutation.isPending || updateRegistrationMutation.isPending}
-                                  className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
-                                  title="Save"
-                                >
-                                  <Check className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => setEditingProperty(null)}
-                                  className="p-1.5 rounded-lg bg-muted text-muted-foreground hover:bg-muted/80"
-                                  title="Cancel"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => handleStartEditProperty(prop, val)}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
-                              >
-                                <Edit2 className="w-3 h-3" />
-                                <span>Edit</span>
-                              </button>
-                            )
-                          ) : (
-                            <span className="text-[11px] text-muted-foreground">Linked</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    <div className="flex-1 flex items-center justify-between gap-3">
+                      {isEditing ? (
+                        <div className="flex items-center gap-2 w-full max-w-sm">
+                          <input
+                            type="text"
+                            value={propertyNewValue}
+                            onChange={(e) => setPropertyNewValue(e.target.value)}
+                            className="w-full px-3 py-1.5 text-xs rounded-lg border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                            autoFocus
+                          />
+                          <button
+                            onClick={handleSaveProperty}
+                            disabled={updatePropertyMutation.isPending || updateStatusMutation.isPending}
+                            className="p-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+                            title="Save"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setEditingProperty(null)}
+                            className="p-1.5 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                            title="Cancel"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="font-semibold text-foreground">
+                            {prop.value != null && String(prop.value) !== ""
+                              ? String(prop.value)
+                              : "—"}
+                          </span>
+                          <button
+                            onClick={() => handleStartEditProperty(prop.key, prop.value)}
+                            className="p-1 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+          </div>
+
+          {/* Description Card */}
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+            <h3 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-muted-foreground" />
+              Machine Description & Notes
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap">
+              {machine.description || "No specific deployment notes recorded for this machine unit."}
+            </p>
           </div>
         </div>
       </div>
@@ -592,9 +440,13 @@ export const MachineDetailPage: React.FC = () => {
           description={confirmModal.description}
           confirmText={confirmModal.confirmText}
           variant={confirmModal.variant}
-          isLoading={approveMutation.isPending || updatePropertyMutation.isPending || deleteMutation.isPending}
           onClose={() => setConfirmModal(null)}
           onConfirm={confirmModal.onConfirm}
+          isLoading={
+            updateStatusMutation.isPending ||
+            updatePropertyMutation.isPending ||
+            deleteMutation.isPending
+          }
         />
       )}
     </div>

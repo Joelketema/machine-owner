@@ -6,11 +6,10 @@ import { MobileNav } from "./MobileNav";
 
 export const AdminLayout: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Sidebar (Desktop) */}
+      {/* Desktop Sidebar */}
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         setIsCollapsed={setIsSidebarCollapsed}
@@ -18,19 +17,13 @@ export const AdminLayout: React.FC = () => {
 
       {/* Topbar */}
       <Topbar
-        onOpenMobileNav={() => setIsMobileNavOpen(true)}
+        onOpenMobileNav={() => {}}
         isSidebarCollapsed={isSidebarCollapsed}
       />
 
-      {/* Mobile Drawer */}
-      <MobileNav
-        isOpen={isMobileNavOpen}
-        onClose={() => setIsMobileNavOpen(false)}
-      />
-
-      {/* Main Page Area */}
+      {/* Main Content Area */}
       <main
-        className={`flex-1 pt-16 transition-all duration-300 ${
+        className={`flex-1 pt-16 pb-20 md:pb-8 transition-all duration-300 ${
           isSidebarCollapsed ? "lg:pl-20" : "lg:pl-64"
         }`}
       >
@@ -38,6 +31,9 @@ export const AdminLayout: React.FC = () => {
           <Outlet />
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileNav />
     </div>
   );
 };

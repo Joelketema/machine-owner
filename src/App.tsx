@@ -16,6 +16,7 @@ import { MachinesPage } from "@/pages/MachinesPage";
 import { RentalsPage } from "@/pages/RentalsPage";
 import { AccountsPage } from "@/pages/AccountsPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { QuotationsPage } from "@/pages/QuotationsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 // Classification pages
@@ -64,6 +65,8 @@ export const App: React.FC = () => {
 
             {/* Rental Contracts Submenu Pages */}
             <Route path="/rentals" element={<RentalsPage statusFilter="all" />} />
+            <Route path="/contracts" element={<RentalsPage statusFilter="all" />} />
+            <Route path="/quotations" element={<QuotationsPage />} />
             <Route path="/rentals/pending" element={<RentalsPage statusFilter="pending" />} />
             <Route path="/rentals/active" element={<RentalsPage statusFilter="active" />} />
             <Route path="/rentals/completed" element={<RentalsPage statusFilter="completed" />} />

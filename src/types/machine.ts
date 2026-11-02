@@ -27,19 +27,20 @@ export interface Machine {
   ownerEmail?: string;
   dailyRate?: number;
   category?: string;
-  model?: string;
+  model?: string | MachineModel | any;
+  manufacturer?: any;
+  imageUrl?: string;
   year?: number;
   createdAt?: string;
 }
 
 export interface CreateMachinePayload {
   license: string;
-  ownerId: number;
   modelId: number;
-  currentStatus: MachineStatus;
+  currentStatus: string;
   yearManufactured: number;
-  description: string;
-  activeLocation: number;
+  description?: string;
+  activeLocation?: number;
 }
 
 export interface MachinePageRequest {

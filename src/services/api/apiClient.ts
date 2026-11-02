@@ -22,6 +22,7 @@ export const apiClient = async <T, R>(
     method: data?.method,
     url: path,
     data: data.data,
+    params: data.params,
     headers: data.headers,
     responseType: data.responseType || "json",
   } as any;

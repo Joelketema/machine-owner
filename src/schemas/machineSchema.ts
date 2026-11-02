@@ -2,7 +2,6 @@ import { z } from "zod";
 
 export const createMachineSchema = z.object({
   license: z.string().min(2, "License plate is required"),
-  ownerId: z.number().min(1, "Please select an equipment owner"),
   modelId: z.number().min(1, "Please select a machine model"),
   currentStatus: z.string().min(1, "Status is required"),
   yearManufactured: z

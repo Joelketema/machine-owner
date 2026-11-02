@@ -5,12 +5,6 @@ import {
   MachinePageRequest,
 } from "@/types/machine";
 
-export interface PagedResult<T> {
-  result?: T[];
-  content?: T[];
-  apiPageRequest?: any;
-}
-
 function extractList<T>(data: any): T[] {
   if (Array.isArray(data)) return data;
   if (data && Array.isArray(data.result)) return data.result;
@@ -18,22 +12,26 @@ function extractList<T>(data: any): T[] {
   return [];
 }
 
-const defaultPageRequest: MachinePageRequest = {
-  pageNumber: 0,
-  pageSize: 20,
-  sortBy: null,
-  sortDirection: "DESC",
-  keyword: null,
-};
+function extractItem<T>(data: any): T | null {
+  if (!data) return null;
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    if (data.result && typeof data.result === "object" && !Array.isArray(data.result)) {
+      return data.result;
+    }
+    return data;
+  }
+  return null;
+}
 
 export const machineService = {
+  // GET /machine/list
   getMachineList: async (params?: Partial<MachinePageRequest>): Promise<Machine[]> => {
     try {
-      const response = await apiClient<MachinePageRequest, any>(
+      const response = await apiClient<null, any>(
         {
-          method: "POST",
+          method: "GET",
           url: "machine/list",
-          data: { ...defaultPageRequest, ...params },
+          params,
         },
         true
       );
@@ -43,101 +41,23 @@ export const machineService = {
     }
   },
 
-  getMachineListBy: async (
-    key: string,
-    property: string,
-    params?: Partial<MachinePageRequest>
-  ): Promise<Machine[]> => {
-    try {
-      const response = await apiClient<MachinePageRequest, any>(
-        {
-          method: "POST",
-          url: `machine/list/by/${encodeURIComponent(key)}/${encodeURIComponent(property)}`,
-          data: { ...defaultPageRequest, ...params },
-        },
-        true
-      );
-      return extractList<Machine>(response.data);
-    } catch {
-      return [];
-    }
-  },
-
-  getMachineListByClassification: async (
-    id: number | string,
-    params?: Partial<MachinePageRequest>
-  ): Promise<Machine[]> => {
-    try {
-      const response = await apiClient<MachinePageRequest, any>(
-        {
-          method: "POST",
-          url: `machine/list/by/classification/${id}`,
-          data: { ...defaultPageRequest, ...params },
-        },
-        true
-      );
-      return extractList<Machine>(response.data);
-    } catch {
-      return [];
-    }
-  },
-
-  getMachineListBySubClassification: async (
-    id: number | string,
-    params?: Partial<MachinePageRequest>
-  ): Promise<Machine[]> => {
-    try {
-      const response = await apiClient<MachinePageRequest, any>(
-        {
-          method: "POST",
-          url: `machine/list/by/sub-classification/${id}`,
-          data: { ...defaultPageRequest, ...params },
-        },
-        true
-      );
-      return extractList<Machine>(response.data);
-    } catch {
-      return [];
-    }
-  },
-
-  getMachineListByModel: async (
-    id: number | string,
-    params?: Partial<MachinePageRequest>
-  ): Promise<Machine[]> => {
-    try {
-      const response = await apiClient<MachinePageRequest, any>(
-        {
-          method: "POST",
-          url: `machine/list/by/model/${id}`,
-          data: { ...defaultPageRequest, ...params },
-        },
-        true
-      );
-      return extractList<Machine>(response.data);
-    } catch {
-      return [];
-    }
-  },
-
+  // GET /machine/detail/{id}
   getMachineDetail: async (id: number | string): Promise<Machine | null> => {
     try {
-      const response = await apiClient<any, Machine>(
+      const response = await apiClient<null, any>(
         {
-          method: "POST",
+          method: "GET",
           url: `machine/detail/${id}`,
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
         },
         true
       );
-      return response.data || null;
+      return extractItem<Machine>(response.data);
     } catch {
       return null;
     }
   },
 
+  // POST /machine/create
   createMachine: async (payload: CreateMachinePayload): Promise<Machine> => {
     const response = await apiClient<CreateMachinePayload, Machine>(
       {
@@ -150,55 +70,41 @@ export const machineService = {
     return response.data;
   },
 
-  approveMachine: async (id: number | string): Promise<Machine> => {
-    const response = await apiClient<any, Machine>(
-      {
-        method: "POST",
-        url: `machine/approve/${id}`,
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-      },
-      true
-    );
-    return response.data;
-  },
-
+  // GET /machine/update/{id}/{property}/{value}
   updateMachineProperty: async (
     id: number | string,
     property: string,
     value: string
   ): Promise<Machine> => {
-    const response = await apiClient<any, Machine>(
+    const cleanProp = encodeURIComponent(property.trim());
+    const cleanVal = encodeURIComponent(value.trim());
+    const response = await apiClient<null, Machine>(
       {
-        method: "POST",
-        url: `machine/update/${id}/${encodeURIComponent(property)}/${encodeURIComponent(value)}`,
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
+        method: "GET",
+        url: `machine/update/${id}/${cleanProp}/${cleanVal}`,
       },
       true
     );
     return response.data;
   },
 
-  updateMachineRegistration: async (
+  // GET /machine/update/status/{id}/{status}
+  updateMachineStatus: async (
     id: number | string,
     status: string
   ): Promise<Machine> => {
-    const response = await apiClient<any, Machine>(
+    const cleanStatus = encodeURIComponent(status.trim());
+    const response = await apiClient<null, Machine>(
       {
-        method: "POST",
-        url: `machine/update/registration/${id}/${encodeURIComponent(status)}`,
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
+        method: "GET",
+        url: `machine/update/status/${id}/${cleanStatus}`,
       },
       true
     );
     return response.data;
   },
 
+  // POST /machine/delete/{id}
   deleteMachine: async (id: number | string): Promise<any> => {
     const response = await apiClient<any, any>(
       {
@@ -213,6 +119,7 @@ export const machineService = {
     return response.data;
   },
 
+  // GET /machine/list/properties
   getMachineProperties: async (): Promise<string[]> => {
     try {
       const response = await apiClient<null, any>(
@@ -222,7 +129,18 @@ export const machineService = {
         },
         true
       );
-      return extractList<string>(response.data);
+      const list = extractList<string>(response.data);
+      if (list.length > 0) return list;
+      return [
+        "license",
+        "currentStatus",
+        "activeLocation",
+        "description",
+        "yearManufactured",
+        "manufacturer",
+        "model",
+        "type",
+      ];
     } catch {
       return [
         "license",
@@ -232,13 +150,12 @@ export const machineService = {
         "yearManufactured",
         "manufacturer",
         "model",
-        "registrationStatus",
         "type",
-        "owner",
       ];
     }
   },
 
+  // GET /machine/list/statuses
   getMachineStatuses: async (): Promise<string[]> => {
     try {
       const response = await apiClient<null, any>(
@@ -254,5 +171,27 @@ export const machineService = {
     } catch {
       return ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"];
     }
+  },
+
+  // Compatibility helpers
+  getMachineListByClassification: async (
+    classificationId: number | string,
+    params?: Partial<MachinePageRequest>
+  ): Promise<Machine[]> => {
+    const all = await machineService.getMachineList(params);
+    return all.filter(
+      (m: any) =>
+        String(m.classificationId || m.classification?.id) === String(classificationId)
+    );
+  },
+
+  getMachineListByModel: async (
+    modelId: number | string,
+    params?: Partial<MachinePageRequest>
+  ): Promise<Machine[]> => {
+    const all = await machineService.getMachineList(params);
+    return all.filter(
+      (m: any) => String(m.modelId || m.model?.id) === String(modelId)
+    );
   },
 };

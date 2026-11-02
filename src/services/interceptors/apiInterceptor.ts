@@ -75,7 +75,7 @@ export const apiInterceptors = (
         typeof FormData !== "undefined" && config.data instanceof FormData;
 
       // Ensure headers object exists
-      config.headers = config.headers || {};
+      config.headers = (config.headers || {}) as any;
 
       // Only set application/json if Content-Type wasn't explicitly provided (e.g. application/x-www-form-urlencoded)
       if (!isFormData && !config.headers["Content-Type"]) {

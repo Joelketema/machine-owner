@@ -8,18 +8,7 @@ export const useCreateMachineMutation = () => {
   return useMutation({
     mutationFn: (payload: CreateMachinePayload) => machineService.createMachine(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.lists() });
-    },
-  });
-};
-
-export const useApproveMachineMutation = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number | string) => machineService.approveMachine(id),
-    onSuccess: (_data, id) => {
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.lists() });
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.detail(id) });
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.all });
     },
   });
 };
@@ -36,14 +25,14 @@ export const useUpdateMachinePropertyMutation = () => {
       property: string;
       value: string;
     }) => machineService.updateMachineProperty(id, property, value),
-    onSuccess: (_data, { id }) => {
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.lists() });
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.detail(id) });
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.detail(variables.id) });
     },
   });
 };
 
-export const useUpdateMachineRegistrationMutation = () => {
+export const useUpdateMachineStatusMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -52,10 +41,10 @@ export const useUpdateMachineRegistrationMutation = () => {
     }: {
       id: number | string;
       status: string;
-    }) => machineService.updateMachineRegistration(id, status),
-    onSuccess: (_data, { id }) => {
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.lists() });
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.detail(id) });
+    }) => machineService.updateMachineStatus(id, status),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.detail(variables.id) });
     },
   });
 };
@@ -64,9 +53,8 @@ export const useDeleteMachineMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number | string) => machineService.deleteMachine(id),
-    onSuccess: (_data, id) => {
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.lists() });
-      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.detail(id) });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.all });
     },
   });
 };

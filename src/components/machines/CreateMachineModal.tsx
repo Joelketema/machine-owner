@@ -3,13 +3,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createMachineSchema, CreateMachineFormData } from "@/schemas";
 import { useCreateMachineMutation } from "@/services/api/mutations/useMachineMutations";
-import { useGetOwnerList } from "@/services/api/queries/useAccountQueries";
 import { useGetMachineModels } from "@/services/api/queries/useCatalogQueries";
 import { useGetMachineStatuses } from "@/services/api/queries/useMachineQueries";
 import { formatTypeName } from "@/utils/formatters";
-import { MachineModel } from "@/types/classification";
 import { X, Truck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { extractErrorMessage } from "@/utils/errors";
 
 interface CreateMachineModalProps {
   isOpen: boolean;
@@ -21,7 +20,6 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
   onClose,
 }) => {
   const createMutation = useCreateMachineMutation();
-  const { data: owners = [] } = useGetOwnerList();
   const { data: models = [] } = useGetMachineModels();
   const { data: machineStatuses = [] } = useGetMachineStatuses();
 
@@ -34,7 +32,6 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
     resolver: zodResolver(createMachineSchema),
     defaultValues: {
       license: "",
-      ownerId: 0,
       modelId: 0,
       currentStatus: "AVAILABLE",
       yearManufactured: new Date().getFullYear(),
@@ -48,110 +45,93 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
   const onSubmit = async (data: CreateMachineFormData) => {
     try {
       await createMutation.mutateAsync({
-        license: data.license,
-        ownerId: Number(data.ownerId),
+        license: data.license.trim(),
         modelId: Number(data.modelId),
         currentStatus: data.currentStatus,
         yearManufactured: Number(data.yearManufactured),
-        description: data.description || "",
+        description: (data.description || "").trim(),
         activeLocation: Number(data.activeLocation || 0),
       });
-      toast.success("Machine registered successfully!");
+      toast.success("Machine added to your fleet successfully!");
       reset();
       onClose();
     } catch (err: any) {
-      toast.error(err?.response?.data || "Failed to register machine.");
+      console.error("Create machine error:", err);
+      const msg = extractErrorMessage(err, "Failed to register machine unit.");
+      toast.error(msg);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-lg bg-card border border-border rounded-2xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-primary/10 text-primary">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-border/60">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-primary/10 text-primary">
               <Truck className="w-5 h-5" />
-            </span>
+            </div>
             <div>
-              <h2 className="text-lg font-black text-foreground">Register Machine</h2>
+              <h2 className="text-base font-bold text-foreground">
+                Add Machine to Fleet
+              </h2>
               <p className="text-xs text-muted-foreground">
-                Add heavy equipment unit, assign owner, and link technical model
+                Register a new equipment unit under your ownership
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+            className="p-1 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
+        {/* Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground">License Plate *</label>
+            {/* License Plate */}
+            <div className="space-y-1 sm:col-span-2">
+              <label className="font-semibold text-foreground">
+                License Plate / Serial Number <span className="text-destructive">*</span>
+              </label>
               <input
                 {...register("license")}
-                placeholder="e.g. AA 3-12345"
-                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary font-mono uppercase"
+                type="text"
+                autoFocus
+                placeholder="e.g. 3-AA-99881 or Serial No."
+                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground font-mono uppercase focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {errors.license && (
-                <p className="text-[11px] text-rose-500">{errors.license.message}</p>
+                <p className="text-[11px] text-destructive">{errors.license.message}</p>
               )}
             </div>
 
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground">Year Manufactured *</label>
-              <input
-                {...register("yearManufactured", { valueAsNumber: true })}
-                type="number"
-                placeholder="e.g. 2022"
-                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-              {errors.yearManufactured && (
-                <p className="text-[11px] text-rose-500">{errors.yearManufactured.message}</p>
-              )}
-            </div>
-
+            {/* Model Select */}
             <div className="space-y-1 sm:col-span-2">
-              <label className="font-semibold text-foreground">Equipment Owner *</label>
-              <select
-                {...register("ownerId", { valueAsNumber: true })}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value={0}>Select Equipment Owner...</option>
-                {owners.map((owner) => (
-                  <option key={owner.id} value={owner.id}>
-                    {owner.businessName} (@{owner.username}) - {owner.city || "Ethiopia"}
-                  </option>
-                ))}
-              </select>
-              {errors.ownerId && (
-                <p className="text-[11px] text-rose-500">{errors.ownerId.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1 sm:col-span-2">
-              <label className="font-semibold text-foreground">Machine Model *</label>
+              <label className="font-semibold text-foreground">
+                Machinery Model <span className="text-destructive">*</span>
+              </label>
               <select
                 {...register("modelId", { valueAsNumber: true })}
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               >
-                <option value={0}>Select Machine Model...</option>
-                {models.map((model: MachineModel) => (
+                <option value={0}>Select certified model...</option>
+                {models.map((model) => (
                   <option key={model.id} value={model.id}>
-                    {model.name} - {model.description || model.slug}
+                    {model.name} {model.description ? `- ${model.description}` : ""}
                   </option>
                 ))}
               </select>
               {errors.modelId && (
-                <p className="text-[11px] text-rose-500">{errors.modelId.message}</p>
+                <p className="text-[11px] text-destructive">{errors.modelId.message}</p>
               )}
             </div>
 
+            {/* Initial Operating Status */}
             <div className="space-y-1">
-              <label className="font-semibold text-foreground">Initial Status</label>
+              <label className="font-semibold text-foreground">Operating Status</label>
               <select
                 {...register("currentStatus")}
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
@@ -167,8 +147,23 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
               </select>
             </div>
 
+            {/* Year Manufactured */}
             <div className="space-y-1">
-              <label className="font-semibold text-foreground">Location ID</label>
+              <label className="font-semibold text-foreground">Year Manufactured</label>
+              <input
+                {...register("yearManufactured", { valueAsNumber: true })}
+                type="number"
+                placeholder={String(new Date().getFullYear())}
+                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              {errors.yearManufactured && (
+                <p className="text-[11px] text-destructive">{errors.yearManufactured.message}</p>
+              )}
+            </div>
+
+            {/* Active Location */}
+            <div className="space-y-1 sm:col-span-2">
+              <label className="font-semibold text-foreground">Depot / Yard Location ID</label>
               <input
                 {...register("activeLocation", { valueAsNumber: true })}
                 type="number"
@@ -177,29 +172,31 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
               />
             </div>
 
+            {/* Description */}
             <div className="space-y-1 sm:col-span-2">
-              <label className="font-semibold text-foreground">Description / Notes</label>
+              <label className="font-semibold text-foreground">Notes & Condition</label>
               <textarea
                 {...register("description")}
                 rows={3}
-                placeholder="Operating condition, attachments included, yard location..."
+                placeholder="Machine condition, attachments included, yard address..."
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+          {/* Footer Actions */}
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/60">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-border bg-card text-foreground font-semibold hover:bg-muted transition-colors"
+              className="px-4 py-2 rounded-xl border border-border hover:bg-muted text-foreground font-semibold transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || createMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
             >
               {isSubmitting || createMutation.isPending ? (
                 <>
