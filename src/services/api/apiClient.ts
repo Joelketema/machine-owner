@@ -7,7 +7,7 @@ export const apiClient = async <T, R>(
   data: ApiClient<T>,
   withCredentials = false
 ): Promise<AxiosResponse<R>> => {
-  const base = (API_URL || "http://192.168.1.99:400").replace(/\/+$/, "");
+  const base = (API_URL || "http://localhost:401").replace(/\/+$/, "");
   const path = (data?.url || "").replace(/^\/+/, "");
 
   const axiosInstance: AxiosInstance = axios.create({

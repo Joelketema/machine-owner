@@ -1,18 +1,22 @@
 import { apiClient } from "../api/apiClient";
 import { LoginPayload, OtpPayload } from "@/types";
+import { OwnerRegisterPayload } from "@/types/account";
 
 export const authService = {
-  // 1. Login Step 1: POST public/accounts/login/login1 (application/json)
+  // 1. Owner Login Step 1: POST public/accounts/login/login1/{username} with { password }
   login: async (payload: LoginPayload) => {
-    const response = await apiClient<LoginPayload, any>({
+    const username = encodeURIComponent(payload.username.trim());
+    const response = await apiClient<any, any>({
       method: "POST",
-      url: "public/accounts/login/login1",
-      data: payload,
+      url: `public/accounts/login/login1/${username}`,
+      data: {
+        password: payload.password,
+      },
     });
     return response.data;
   },
 
-  // 2. Login Step 2: POST public/accounts/login/otp (application/json)
+  // 2. Owner Login Step 2: POST public/accounts/login/otp with { jwtToken, otp }
   confirmOtp: async (otp: string, jwtToken: string) => {
     const response = await apiClient<OtpPayload, any>({
       method: "POST",
@@ -23,5 +27,61 @@ export const authService = {
       },
     });
     return response.data;
+  },
+
+  // 3. Owner Registration: POST public/accounts/register
+  register: async (payload: OwnerRegisterPayload) => {
+    const response = await apiClient<OwnerRegisterPayload, any>({
+      method: "POST",
+      url: "public/accounts/register",
+      data: payload,
+    });
+    return response.data;
+  },
+
+  // 4. Confirm Mobile: POST public/accounts/mobile/confirm/{mobile}/{otp}
+  confirmMobile: async (mobile: string, otp: string) => {
+    const cleanMobile = encodeURIComponent(mobile.trim());
+    const cleanOtp = encodeURIComponent(otp.trim());
+    const response = await apiClient<any, any>({
+      method: "POST",
+      url: `public/accounts/mobile/confirm/${cleanMobile}/${cleanOtp}`,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+    });
+    return response.data;
+  },
+
+  // 5. GET public/accounts/list/business-sector
+  getBusinessSectors: async (): Promise<string[]> => {
+    try {
+      const response = await apiClient<null, any>({
+        method: "GET",
+        url: "public/accounts/list/business-sector",
+      });
+      if (Array.isArray(response.data)) return response.data;
+      if (response.data && Array.isArray(response.data.result)) return response.data.result;
+      if (response.data && Array.isArray(response.data.content)) return response.data.content;
+      return [];
+    } catch {
+      return [];
+    }
+  },
+
+  // 6. GET public/accounts/list/organization-type
+  getOrganizationTypes: async (): Promise<string[]> => {
+    try {
+      const response = await apiClient<null, any>({
+        method: "GET",
+        url: "public/accounts/list/organization-type",
+      });
+      if (Array.isArray(response.data)) return response.data;
+      if (response.data && Array.isArray(response.data.result)) return response.data.result;
+      if (response.data && Array.isArray(response.data.content)) return response.data.content;
+      return [];
+    } catch {
+      return [];
+    }
   },
 };

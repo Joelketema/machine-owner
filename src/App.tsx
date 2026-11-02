@@ -7,6 +7,8 @@ import { PublicRoute } from "@/components/guards/PublicRoute";
 // Auth pages
 import { LoginPage } from "@/pages/auth/LoginPage";
 import { OtpPage } from "@/pages/auth/OtpPage";
+import { RegisterPage } from "@/pages/auth/RegisterPage";
+import { ConfirmMobilePage } from "@/pages/auth/ConfirmMobilePage";
 
 // Admin feature pages
 import { DashboardPage } from "@/pages/DashboardPage";
@@ -37,11 +39,9 @@ export const App: React.FC = () => {
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/login/otp" element={<OtpPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/confirm-mobile" element={<ConfirmMobilePage />} />
         </Route>
-
-        {/* Redirect legacy or unused auth routes to login */}
-        <Route path="/register" element={<Navigate to="/login" replace />} />
-        <Route path="/verify-email" element={<Navigate to="/login" replace />} />
 
         {/* Protected Admin Routes */}
         <Route element={<ProtectedRoute />}>

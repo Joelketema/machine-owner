@@ -94,3 +94,37 @@ export const createOwnerSchema = z.object({
 export type CreateOwnerFormData = z.infer<typeof createOwnerSchema>;
 
 export * from "./machineSchema";
+
+// Machine Owner Self-Registration Schema
+export const ownerRegisterSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters").trim(),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  businessName: z.string().min(2, "Business name is required"),
+  mobile: z
+    .string()
+    .min(9, "Phone must be at least 9 digits")
+    .max(15, "Phone cannot exceed 15 digits")
+    .regex(/^\d+$/, "Phone must contain digits only without plus sign or spaces"),
+  email: z.string().email("Valid email address is required"),
+  tin: z.string().min(5, "TIN number is required"),
+  businessType: z.string().min(1, "Business type is required"),
+  organizationType: z.string().min(1, "Organization type is required"),
+  businessSector: z.string().min(1, "Business sector is required"),
+  region: z.string().min(1, "Region is required"),
+  city: z.string().min(1, "City is required"),
+  woreda: z.string(),
+  address: z.string(),
+});
+
+export type OwnerRegisterFormData = z.infer<typeof ownerRegisterSchema>;
+
+export const confirmMobileSchema = z.object({
+  mobile: z.string().min(9, "Phone number is required"),
+  otp: z
+    .string()
+    .min(4, "OTP code must be at least 4 digits")
+    .max(8, "OTP code cannot exceed 8 digits")
+    .regex(/^\d+$/, "OTP must contain digits only"),
+});
+
+export type ConfirmMobileFormData = z.infer<typeof confirmMobileSchema>;

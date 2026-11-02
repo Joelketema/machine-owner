@@ -105,3 +105,24 @@ export interface CreateOwnerPayload {
   woreda?: string;
   tin?: string;
 }
+
+export interface OwnerRegisterPayload {
+  password?: string;
+  username: string;
+  mobile: string;
+  email: string;
+  address?: string;
+  businessName: string;
+  city: string;
+  region: string;
+  woreda?: string;
+  tin: string;
+  businessType: string;
+  organizationType: string;
+  businessSector: string;
+}
+
+export interface ConfirmMobilePayload {
+  mobile: string;
+  otp: string;
+}

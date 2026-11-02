@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AuthLayout } from "@/components/layout/AuthLayout";
@@ -163,6 +163,17 @@ export const LoginPage: React.FC = () => {
             </>
           )}
         </button>
+        <div className="text-center pt-2 border-t border-border mt-4">
+          <p className="text-xs text-muted-foreground">
+            New equipment owner?{" "}
+            <Link
+              to="/register"
+              className="font-bold text-primary hover:underline transition-colors"
+            >
+              Register your company
+            </Link>
+          </p>
+        </div>
       </form>
     </AuthLayout>
   );
