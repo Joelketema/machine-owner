@@ -31,3 +31,9 @@ export const useConfirmMobileMutation = () => {
       authService.confirmMobile(mobile, otp),
   });
 };
+
+export const useGenerateMobileOtpMutation = () => {
+  return useMutation({
+    mutationFn: (mobile: string) => authService.generateMobileOtp(mobile),
+  });
+};

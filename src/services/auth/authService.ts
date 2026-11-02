@@ -39,6 +39,18 @@ export const authService = {
     return response.data;
   },
 
+  // Regenerate Mobile Confirmation OTP: POST public/accounts/mobile/confirm/generate/{mobile}
+  generateMobileOtp: async (mobile: string) => {
+    const cleanMobile = encodeURIComponent(mobile.trim());
+    const response = await apiClient<null, any>({
+      method: "POST",
+      url: `public/accounts/mobile/confirm/generate/${cleanMobile}`,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+    });
+    return response.data;
+  },
   // 4. Confirm Mobile: POST public/accounts/mobile/confirm/{mobile}/{otp}
   confirmMobile: async (mobile: string, otp: string) => {
     const cleanMobile = encodeURIComponent(mobile.trim());
