@@ -6,7 +6,6 @@ import { API_URL, BASE_URL } from "@/const";
 import {
   useGetMyAccountDetail,
   useGetMyAccountProperties,
-  useGetAccountHealth,
 } from "@/services/api/queries/useAccountQueries";
 import {
   useUpdateMyAccountPropertyMutation,
@@ -36,7 +35,6 @@ import {
   Edit2,
   X,
   RefreshCw,
-  Activity,
   KeyRound,
   ShieldCheck,
   ShieldAlert,
@@ -57,7 +55,6 @@ export const SettingsPage: React.FC = () => {
   } = useGetMyAccountDetail();
 
   const { data: properties = [] } = useGetMyAccountProperties();
-  const { data: health } = useGetAccountHealth();
 
   // Mutations
   const updatePropertyMutation = useUpdateMyAccountPropertyMutation();
@@ -166,9 +163,19 @@ export const SettingsPage: React.FC = () => {
       {/* Account Profile Summary Banner */}
       <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border/60">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
-              <Building2 className="w-6 h-6" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative shrink-0">
+              <div className="w-14 h-14 rounded-full bg-primary/10 text-primary border-2 border-primary/20 flex items-center justify-center font-bold text-lg shadow-sm">
+                {account?.username ? (
+                  account.username.charAt(0).toUpperCase()
+                ) : (
+                  <Building2 className="w-6 h-6" />
+                )}
+              </div>
+              <span
+                className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-card ring-1 ring-emerald-500/30"
+                title="Account active"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -351,44 +358,6 @@ export const SettingsPage: React.FC = () => {
               })}
             </tbody>
           </table>
-        </div>
-      </div>
-
-      {/* System Health Status */}
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-3 pb-4 border-b border-border/60">
-          <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 flex items-center justify-center">
-            <Activity className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-foreground">
-              Account Health & Connection Status
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Telemetry and server connection monitoring
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="space-y-1">
-            <label className="text-muted-foreground font-medium uppercase tracking-wider text-[10px]">
-              Connection Health
-            </label>
-            <p className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Connected to Owner Service (Port 401)
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-muted-foreground font-medium uppercase tracking-wider text-[10px]">
-              Active Gateway
-            </label>
-            <p className="font-mono text-muted-foreground text-xs">
-              {API_URL}
-            </p>
-          </div>
         </div>
       </div>
 

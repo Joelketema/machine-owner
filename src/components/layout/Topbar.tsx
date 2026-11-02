@@ -73,15 +73,21 @@ export const Topbar: React.FC<TopbarProps> = ({
 
         {/* User Pill */}
         <div className="flex items-center gap-2.5 pl-2 border-l border-border/80">
-          <div className="w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-xs flex items-center justify-center border border-primary/30">
-            {user?.name ? user.name.charAt(0).toUpperCase() : "A"}
+          <div className="relative shrink-0">
+            <div className="w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-xs flex items-center justify-center border border-primary/30">
+              {user?.name ? user.name.charAt(0).toUpperCase() : "O"}
+            </div>
+            <span
+              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-card"
+              title="Active & Connected"
+            />
           </div>
           <div className="hidden sm:block text-left">
             <p className="text-xs font-bold text-foreground leading-tight truncate max-w-[120px]">
               {user?.name || "Machine Owner"}
             </p>
-            <p className="text-[10px] text-muted-foreground leading-tight">
-              Verified
+            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold leading-tight">
+              Active
             </p>
           </div>
         </div>
