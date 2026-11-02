@@ -19,7 +19,7 @@ export interface AuthState {
 
 export interface LoginPayload {
   username: string;
-  password: string;
+  password?: string;
 }
 
 export interface OtpPayload {

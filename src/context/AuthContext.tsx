@@ -37,12 +37,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     const storedUser = localStorage.getItem(USER_KEY);
 
     // If no token exists yet, seed with provided session token
-    if (!storedToken) {
-      const activeDevToken =
-        "eyJlbmMiOiJBMjU2R0NNIiwiYWxnIjoiZGlyIn0..u4S_hZ1vbiG2re75.hrs0be4SUiM-Y4-TsFOAk94byphb9_kLeeVmTBJY7-F9aJsNCEB1XoKZ3lvLyi5uE_ZVyO9knmBGs871Lz6bBbOA6FjBY7XKNvLN0E6KLftPDkpEVOdL9f_4ddAt_KE9yyFrmrc62l5a0m5oEt1qj-gFmAIWLujpRaF5F1Lk_MHNbrYk0IfZgb3aOXxrGh58yS_PZ4dzCngDWzg5A7w1iEMmYiUFj8v8Ih_PYFtb1fYJGmXVZMCOYT6a6xMoEM0pM58UBp6L_jfbLfhKAz2hqJ2ODA89TI4y_L33x7ibtP79svz3mD-Ilm6pfLk1PGYM7F35sT2VsE8tG6iiB9TtTwZscvakxIVGuPC6f3dhp0iR39B1A635lNASm2WAUmQygaJx40ZRqPnR5eZsch4ngDi4C1_LPo_MvtyVe6c.T7KrZhes2rJrYHMgBKQSVg";
-      localStorage.setItem(TOKEN_KEY, activeDevToken);
-      storedToken = activeDevToken;
-    }
+ 
 
     if (storedToken) {
       let parsedUser: User | null = null;

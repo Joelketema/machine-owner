@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { ownerRegisterSchema, OwnerRegisterFormData } from "@/schemas";
+import { OwnerRegisterPayload } from "@/types/account";
 import { useOwnerRegisterMutation } from "@/services/api/mutations/useAuthMutations";
 import {
   useGetBusinessSectors,
@@ -14,22 +15,15 @@ import { formatTypeName } from "@/utils/formatters";
 import {
   Building2,
   User,
-  Lock,
   Phone,
-  Mail,
   FileText,
-  Briefcase,
   MapPin,
-  CheckCircle2,
   ArrowRight,
   Loader2,
-  Eye,
-  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 
 export const RegisterPage: React.FC = () => {
-  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   const { data: serverSectors = [] } = useGetBusinessSectors();
@@ -69,31 +63,33 @@ export const RegisterPage: React.FC = () => {
     resolver: zodResolver(ownerRegisterSchema),
     defaultValues: {
       username: "",
-      password: "",
-      businessName: "",
       mobile: "",
-      email: "",
+      businessName: "",
       tin: "",
       businessType: "Sole",
       organizationType: "Private",
       businessSector: "Construction",
       region: "Addis Ababa",
-      city: "Addis Ababa",
+      city: "",
       woreda: "",
       address: "",
     },
   });
 
-  const onSubmit = async (data: OwnerRegisterFormData) => {
+  const onSubmit: SubmitHandler<OwnerRegisterFormData> = async (data) => {
     try {
-      const payload = {
-        ...data,
+      const payload: OwnerRegisterPayload = {
         username: data.username.trim(),
         mobile: data.mobile.trim(),
-        email: data.email.trim(),
-        tin: data.tin.trim(),
-        businessName: data.businessName.trim(),
-        city: data.city.trim(),
+        businessName: (data.businessName || "").trim(),
+        tin: (data.tin || "").trim(),
+        businessType: data.businessType || "Sole",
+        organizationType: data.organizationType || "Private",
+        businessSector: data.businessSector || "Construction",
+        region: data.region || "Addis Ababa",
+        city: (data.city || "").trim(),
+        woreda: (data.woreda || "").trim(),
+        address: (data.address || "").trim(),
       };
 
       await registerMutation.mutateAsync(payload);
@@ -114,15 +110,15 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <AuthLayout
-      title="Register Equipment Owner Account"
-      subtitle="Join the ZMachine equipment owner network to list heavy machinery and manage fleet rentals."
+      title="Register"
+      subtitle=""
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {/* Section 1: Account Credentials */}
+        {/* Section 1: Required Account Credentials */}
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2 pb-1 border-b border-border">
             <User className="w-3.5 h-3.5 text-primary" />
-            <span>Account Credentials</span>
+            <span>Account Credentials (Required)</span>
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -132,36 +128,13 @@ export const RegisterPage: React.FC = () => {
               </label>
               <input
                 type="text"
+                autoFocus
                 {...register("username")}
                 placeholder="e.g. ethio_heavy"
                 className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
               {errors.username && (
                 <p className="text-[11px] text-destructive">{errors.username.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                Password <span className="text-destructive">*</span>
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  {...register("password")}
-                  placeholder="At least 6 characters"
-                  className="w-full px-3 py-2 pr-9 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="text-[11px] text-destructive">{errors.password.message}</p>
               )}
             </div>
 
@@ -182,38 +155,23 @@ export const RegisterPage: React.FC = () => {
                 <p className="text-[11px] text-destructive">{errors.mobile.message}</p>
               )}
             </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                Email Address <span className="text-destructive">*</span>
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <input
-                  type="email"
-                  {...register("email")}
-                  placeholder="company@domain.et"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
-                />
-              </div>
-              {errors.email && (
-                <p className="text-[11px] text-destructive">{errors.email.message}</p>
-              )}
-            </div>
           </div>
         </div>
 
-        {/* Section 2: Business & Commercial Entity */}
+        {/* Section 2: Business & Commercial Entity (Optional) */}
         <div className="space-y-3">
-          <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2 pb-1 border-b border-border">
-            <Building2 className="w-3.5 h-3.5 text-primary" />
-            <span>Commercial & Enterprise Details</span>
-          </h3>
+          <div className="flex items-center justify-between pb-1 border-b border-border">
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+              <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Business Details</span>
+            </h3>
+            <span className="text-[10px] text-muted-foreground font-medium">Optional</span>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-xs font-semibold text-foreground">
-                Company / Registered Name <span className="text-destructive">*</span>
+              <label className="text-xs font-medium text-foreground">
+                Company / Business Name
               </label>
               <input
                 type="text"
@@ -221,32 +179,26 @@ export const RegisterPage: React.FC = () => {
                 placeholder="e.g. Abyssinia Earthworks & Plant Hire PLC"
                 className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
-              {errors.businessName && (
-                <p className="text-[11px] text-destructive">{errors.businessName.message}</p>
-              )}
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                Tax Identification Number (TIN) <span className="text-destructive">*</span>
+              <label className="text-xs font-medium text-foreground">
+                Tax Identification Number (TIN)
               </label>
               <div className="relative">
                 <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   {...register("tin")}
-                  placeholder="10-digit TIN number"
+                  placeholder="TIN number"
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
                 />
               </div>
-              {errors.tin && (
-                <p className="text-[11px] text-destructive">{errors.tin.message}</p>
-              )}
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                Business Type <span className="text-destructive">*</span>
+              <label className="text-xs font-medium text-foreground">
+                Business Type
               </label>
               <select
                 {...register("businessType")}
@@ -260,8 +212,8 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                Industry Sector <span className="text-destructive">*</span>
+              <label className="text-xs font-medium text-foreground">
+                Industry Sector
               </label>
               <select
                 {...register("businessSector")}
@@ -276,8 +228,8 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                Organization Type <span className="text-destructive">*</span>
+              <label className="text-xs font-medium text-foreground">
+                Organization Type
               </label>
               <select
                 {...register("organizationType")}
@@ -293,17 +245,20 @@ export const RegisterPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Section 3: Location Details */}
+        {/* Section 3: Location Details (Optional) */}
         <div className="space-y-3">
-          <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2 pb-1 border-b border-border">
-            <MapPin className="w-3.5 h-3.5 text-primary" />
-            <span>Yard & Operational Location</span>
-          </h3>
+          <div className="flex items-center justify-between pb-1 border-b border-border">
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+              <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Location Details</span>
+            </h3>
+            <span className="text-[10px] text-muted-foreground font-medium">Optional</span>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                Region <span className="text-destructive">*</span>
+              <label className="text-xs font-medium text-foreground">
+                Region
               </label>
               <select
                 {...register("region")}
@@ -318,8 +273,8 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
-                City / Town <span className="text-destructive">*</span>
+              <label className="text-xs font-medium text-foreground">
+                City / Town
               </label>
               <input
                 type="text"
@@ -327,13 +282,10 @@ export const RegisterPage: React.FC = () => {
                 placeholder="e.g. Addis Ababa"
                 className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
-              {errors.city && (
-                <p className="text-[11px] text-destructive">{errors.city.message}</p>
-              )}
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Woreda / Subcity</label>
+              <label className="text-xs font-medium text-foreground">Woreda / Subcity</label>
               <input
                 type="text"
                 {...register("woreda")}
@@ -343,7 +295,7 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Street / Depot Address</label>
+              <label className="text-xs font-medium text-foreground">Street / Depot Address</label>
               <input
                 type="text"
                 {...register("address")}

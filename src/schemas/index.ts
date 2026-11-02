@@ -3,11 +3,8 @@ import { z } from "zod";
 export const loginSchema = z.object({
   username: z
     .string()
-    .min(1, "Username or email is required")
+    .min(1, "Username is required")
     .trim(),
-  password: z
-    .string()
-    .min(1, "Password is required"),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
@@ -98,22 +95,20 @@ export * from "./machineSchema";
 // Machine Owner Self-Registration Schema
 export const ownerRegisterSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters").trim(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  businessName: z.string().min(2, "Business name is required"),
   mobile: z
     .string()
     .min(9, "Phone must be at least 9 digits")
     .max(15, "Phone cannot exceed 15 digits")
     .regex(/^\d+$/, "Phone must contain digits only without plus sign or spaces"),
-  email: z.string().email("Valid email address is required"),
-  tin: z.string().min(5, "TIN number is required"),
-  businessType: z.string().min(1, "Business type is required"),
-  organizationType: z.string().min(1, "Organization type is required"),
-  businessSector: z.string().min(1, "Business sector is required"),
-  region: z.string().min(1, "Region is required"),
-  city: z.string().min(1, "City is required"),
-  woreda: z.string(),
-  address: z.string(),
+  businessName: z.string().optional(),
+  tin: z.string().optional(),
+  businessType: z.string().optional(),
+  organizationType: z.string().optional(),
+  businessSector: z.string().optional(),
+  region: z.string().optional(),
+  city: z.string().optional(),
+  woreda: z.string().optional(),
+  address: z.string().optional(),
 });
 
 export type OwnerRegisterFormData = z.infer<typeof ownerRegisterSchema>;

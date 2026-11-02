@@ -3,20 +3,20 @@ import { LoginPayload, OtpPayload } from "@/types";
 import { OwnerRegisterPayload } from "@/types/account";
 
 export const authService = {
-  // 1. Owner Login Step 1: POST public/accounts/login/login1/{username} with { password }
+  // 1. Owner Login Step 1: POST public/accounts/login/login1/{username}
   login: async (payload: LoginPayload) => {
     const username = encodeURIComponent(payload.username.trim());
     const response = await apiClient<any, any>({
       method: "POST",
       url: `public/accounts/login/login1/${username}`,
       data: {
-        password: payload.password,
+        password: payload.password || "",
       },
     });
     return response.data;
   },
 
-  // 2. Owner Login Step 2: POST public/accounts/login/otp with { jwtToken, otp }
+  // 2. Owner Login Step 2: POST public/accounts/login/otp
   confirmOtp: async (otp: string, jwtToken: string) => {
     const response = await apiClient<OtpPayload, any>({
       method: "POST",

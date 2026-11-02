@@ -30,14 +30,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
               className="w-full h-full object-contain"
             />
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              ZMachine Admin Portal
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Machinery Platform Administration
-            </p>
-          </div>
+         
         </div>
 
         {/* Card */}

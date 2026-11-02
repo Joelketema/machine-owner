@@ -107,19 +107,19 @@ export interface CreateOwnerPayload {
 }
 
 export interface OwnerRegisterPayload {
-  password?: string;
   username: string;
   mobile: string;
-  email: string;
-  address?: string;
-  businessName: string;
-  city: string;
-  region: string;
+  businessName?: string;
+  tin?: string;
+  businessType?: string;
+  organizationType?: string;
+  businessSector?: string;
+  region?: string;
+  city?: string;
   woreda?: string;
-  tin: string;
-  businessType: string;
-  organizationType: string;
-  businessSector: string;
+  address?: string;
+  password?: string;
+  email?: string;
 }
 
 export interface ConfirmMobilePayload {
