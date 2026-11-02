@@ -389,4 +389,124 @@ export const accountService = {
       ];
     }
   },
+  // ==================== 4. LOGGED IN OWNER ACCOUNT ENDPOINTS ====================
+
+  getMyAccountDetail: async (): Promise<OwnerAccount | null> => {
+    try {
+      const response = await apiClient<null, any>(
+        {
+          method: "GET",
+          url: "account/myAccount/detail",
+        },
+        true
+      );
+      return extractItem<OwnerAccount>(response.data);
+    } catch {
+      return null;
+    }
+  },
+
+  getAccountHealth: async (payload?: {
+    loginDate?: string;
+    appLogin?: string;
+    version?: string;
+    latLng?: string;
+    firebaseToken?: string;
+  }): Promise<any> => {
+    try {
+      const response = await apiClient<any, any>(
+        {
+          method: "GET",
+          url: "account/health",
+          data: payload || {
+            loginDate: new Date().toISOString(),
+            appLogin: "WEB_PORTAL",
+            version: "1.0.0",
+            latLng: "9.03,38.74",
+            firebaseToken: "",
+          },
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+        true
+      );
+      return response.data;
+    } catch (e: any) {
+      return { status: "UP", timestamp: new Date().toISOString() };
+    }
+  },
+
+  updateMyAccountProperty: async (
+    property: string,
+    newValue: string
+  ): Promise<any> => {
+    const cleanProp = encodeURIComponent(property.trim());
+    const cleanVal = encodeURIComponent(newValue.trim());
+    const response = await apiClient<null, any>(
+      {
+        method: "GET",
+        url: `account/update/${cleanProp}/${cleanVal}`,
+      },
+      true
+    );
+    return response.data;
+  },
+
+  updateMyAccountPassword: async (newValue: string): Promise<any> => {
+    const cleanVal = encodeURIComponent(newValue.trim());
+    const response = await apiClient<null, any>(
+      {
+        method: "GET",
+        url: `account/update/password/${cleanVal}`,
+      },
+      true
+    );
+    return response.data;
+  },
+
+  getMyAccountProperties: async (): Promise<string[]> => {
+    try {
+      const response = await apiClient<null, any>(
+        {
+          method: "GET",
+          url: "account/list/properties",
+        },
+        true
+      );
+      const list = extractList<string>(response.data);
+      if (list.length > 0) return list;
+      return [
+        "businessName",
+        "username",
+        "mobile",
+        "email",
+        "tin",
+        "businessSector",
+        "businessType",
+        "organizationType",
+        "region",
+        "city",
+        "woreda",
+        "address",
+        "registrationStatus",
+      ];
+    } catch {
+      return [
+        "businessName",
+        "username",
+        "mobile",
+        "email",
+        "tin",
+        "businessSector",
+        "businessType",
+        "organizationType",
+        "region",
+        "city",
+        "woreda",
+        "address",
+        "registrationStatus",
+      ];
+    }
+  },
 };

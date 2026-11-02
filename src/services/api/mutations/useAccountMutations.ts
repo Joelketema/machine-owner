@@ -123,3 +123,24 @@ export const useCreateOwnerMutation = () => {
     },
   });
 };
+
+export const useUpdateMyAccountPropertyMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ property, newValue }: { property: string; newValue: string }) =>
+      accountService.updateMyAccountProperty(property, newValue),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["account", "myAccount"] });
+    },
+  });
+};
+
+export const useUpdateMyAccountPasswordMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (newValue: string) => accountService.updateMyAccountPassword(newValue),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["account", "myAccount"] });
+    },
+  });
+};

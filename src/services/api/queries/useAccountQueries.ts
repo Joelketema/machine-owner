@@ -105,3 +105,28 @@ export const useGetBusinessSectors = () => {
   });
 };
 
+
+// Logged in owner queries
+export const useGetMyAccountDetail = () => {
+  return useQuery<OwnerAccount | null>({
+    queryKey: ["account", "myAccount", "detail"],
+    queryFn: () => accountService.getMyAccountDetail(),
+    staleTime: 1000 * 60 * 3, // 3 minutes
+  });
+};
+
+export const useGetMyAccountProperties = () => {
+  return useQuery<string[]>({
+    queryKey: ["account", "myAccount", "properties"],
+    queryFn: () => accountService.getMyAccountProperties(),
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
+};
+
+export const useGetAccountHealth = (payload?: any) => {
+  return useQuery<any>({
+    queryKey: ["account", "health", payload],
+    queryFn: () => accountService.getAccountHealth(payload),
+    staleTime: 1000 * 60 * 5,
+  });
+};

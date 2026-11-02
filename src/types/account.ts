@@ -34,6 +34,9 @@ export interface OwnerAccount {
   id: number | string;
   username: string;
   businessName: string;
+  businessSector?: string;
+  businessType?: string;
+  organizationType?: string;
   email?: string;
   mobile: string;
   tin?: string;
