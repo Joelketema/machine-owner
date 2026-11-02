@@ -16,7 +16,6 @@ import {
   Building2,
   User,
   Phone,
-  FileText,
   MapPin,
   ArrowRight,
   Loader2,
@@ -66,7 +65,6 @@ export const RegisterPage: React.FC = () => {
       username: "",
       mobile: "",
       businessName: "",
-      tin: "",
       businessType: "Sole",
       organizationType: "Private",
       businessSector: "Construction",
@@ -85,7 +83,7 @@ export const RegisterPage: React.FC = () => {
         password: "",
         email: "",
         businessName: (data.businessName || "").trim(),
-        tin: (data.tin || "").trim(),
+        tin: "",
         businessType: data.businessType || "Sole",
         organizationType: data.organizationType || "Government",
         businessSector: data.businessSector || "Hotel_and_Hospitality",
@@ -180,20 +178,7 @@ export const RegisterPage: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">
-                Tax Identification Number (TIN)
-              </label>
-              <div className="relative">
-                <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <input
-                  type="text"
-                  {...register("tin")}
-                  placeholder="TIN number"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
-                />
-              </div>
-            </div>
+
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">
