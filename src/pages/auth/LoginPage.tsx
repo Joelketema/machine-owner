@@ -8,6 +8,7 @@ import { loginSchema, LoginFormData } from "@/schemas";
 import { useLoginMutation } from "@/services/api/mutations/useAuthMutations";
 import { User, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { extractErrorMessage } from "@/utils/errors";
 
 export const LoginPage: React.FC = () => {
   const { setPreAuth } = useAuth();
@@ -61,13 +62,7 @@ export const LoginPage: React.FC = () => {
       }
     } catch (err: any) {
       console.error("Login mutation error:", err);
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.response?.data?.body?.message ||
-        (err.code === "ERR_NETWORK"
-          ? "Unable to reach the authentication server. Please check connection."
-          : "Invalid username. Please try again.");
+      const msg = extractErrorMessage(err, "Invalid username. Please try again.");
       toast.error(msg);
     }
   };

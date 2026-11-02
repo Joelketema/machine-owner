@@ -7,6 +7,7 @@ import { confirmMobileSchema, ConfirmMobileFormData } from "@/schemas";
 import { useConfirmMobileMutation } from "@/services/api/mutations/useAuthMutations";
 import { Smartphone, ShieldCheck, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { extractErrorMessage } from "@/utils/errors";
 
 export const ConfirmMobilePage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -37,11 +38,7 @@ export const ConfirmMobilePage: React.FC = () => {
       navigate("/login");
     } catch (err: any) {
       console.error("Mobile confirm error:", err);
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.response?.data?.body?.message ||
-        "Failed to verify mobile OTP. Please check the code and try again.";
+      const msg = extractErrorMessage(err, "Failed to verify mobile OTP. Please check the code and try again.");
       toast.error(msg);
     }
   };

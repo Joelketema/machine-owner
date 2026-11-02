@@ -9,6 +9,7 @@ import { otpSchema, OtpFormData } from "@/schemas";
 import { useOtpMutation } from "@/services/api/mutations/useAuthMutations";
 import { KeyRound, ArrowRight, ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { extractErrorMessage } from "@/utils/errors";
 
 export const OtpPage: React.FC = () => {
   const { preAuthJwtToken, tempEmail, login } = useAuth();
@@ -87,11 +88,7 @@ export const OtpPage: React.FC = () => {
       }
     } catch (err: any) {
       console.error("OTP verification error:", err);
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.response?.data?.body?.message ||
-        "Invalid verification code. Please check your email and try again.";
+      const msg = extractErrorMessage(err, "Invalid verification code. Please try again.");
       toast.error(msg);
     }
   };

@@ -42,6 +42,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
+import { extractErrorMessage } from "@/utils/errors";
 
 export const SettingsPage: React.FC = () => {
   const { user } = useAuth();
@@ -106,8 +107,9 @@ export const SettingsPage: React.FC = () => {
           setEditingProperty(null);
           setConfirmModal(null);
           refetchAccount();
-        } catch {
-          toast.error("Failed to update account property.");
+        } catch (err: any) {
+          const msg = extractErrorMessage(err, "Failed to update account property.");
+          toast.error(msg);
         }
       },
     });
@@ -132,8 +134,9 @@ export const SettingsPage: React.FC = () => {
           setIsPasswordModalOpen(false);
           setNewPassword("");
           setConfirmModal(null);
-        } catch {
-          toast.error("Failed to update password.");
+        } catch (err: any) {
+          const msg = extractErrorMessage(err, "Failed to update password.");
+          toast.error(msg);
         }
       },
     });

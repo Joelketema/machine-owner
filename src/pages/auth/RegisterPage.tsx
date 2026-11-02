@@ -22,6 +22,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { extractErrorMessage } from "@/utils/errors";
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
@@ -81,11 +82,13 @@ export const RegisterPage: React.FC = () => {
       const payload: OwnerRegisterPayload = {
         username: data.username.trim(),
         mobile: data.mobile.trim(),
+        password: "",
+        email: "",
         businessName: (data.businessName || "").trim(),
         tin: (data.tin || "").trim(),
         businessType: data.businessType || "Sole",
-        organizationType: data.organizationType || "Private",
-        businessSector: data.businessSector || "Construction",
+        organizationType: data.organizationType || "Government",
+        businessSector: data.businessSector || "Hotel_and_Hospitality",
         region: data.region || "Addis Ababa",
         city: (data.city || "").trim(),
         woreda: (data.woreda || "").trim(),
@@ -97,11 +100,7 @@ export const RegisterPage: React.FC = () => {
       navigate(`/confirm-mobile?mobile=${encodeURIComponent(payload.mobile)}`);
     } catch (err: any) {
       console.error("Owner registration error:", err);
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.response?.data?.body?.message ||
-        "Failed to register owner account. Please check your details.";
+      const msg = extractErrorMessage(err, "Failed to register owner account. Please check your details.");
       toast.error(msg);
     }
   };
