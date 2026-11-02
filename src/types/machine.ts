@@ -50,3 +50,11 @@ export interface MachinePageRequest {
   sortDirection?: "ASC" | "DESC";
   keyword?: string | null;
 }
+
+export interface MachineImageResponse {
+  id?: number;
+  referenceId?: number | null;
+  type?: string;
+  status?: string;
+  content?: string; // Base64 encoded JPEG string
+}

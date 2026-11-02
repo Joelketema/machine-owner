@@ -3,6 +3,7 @@ import {
   Machine,
   CreateMachinePayload,
   MachinePageRequest,
+  MachineImageResponse,
 } from "@/types/machine";
 
 function extractList<T>(data: any): T[] {
@@ -171,6 +172,53 @@ export const machineService = {
     } catch {
       return ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"];
     }
+  },
+
+
+  // GET /machine/image/{id}
+  getMachineImage: async (id: number | string): Promise<MachineImageResponse | null> => {
+    try {
+      const response = await apiClient<null, any>(
+        {
+          method: "GET",
+          url: `machine/image/${id}`,
+        },
+        true
+      );
+      if (response.data && typeof response.data === "object" && response.data.content) {
+        return response.data as MachineImageResponse;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  // POST /machine/image/{id}/upload
+  uploadMachineImage: async (id: number | string, file: File): Promise<any> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await apiClient<FormData, any>(
+      {
+        method: "POST",
+        url: `machine/image/${id}/upload`,
+        data: formData,
+      },
+      true
+    );
+    return response.data;
+  },
+
+  // GET /machine/image/{id}/delete
+  deleteMachineImage: async (id: number | string): Promise<any> => {
+    const response = await apiClient<null, any>(
+      {
+        method: "GET",
+        url: `machine/image/${id}/delete`,
+      },
+      true
+    );
+    return response.data;
   },
 
   // Compatibility helpers

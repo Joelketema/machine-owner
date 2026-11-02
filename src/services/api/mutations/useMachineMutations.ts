@@ -58,3 +58,36 @@ export const useDeleteMachineMutation = () => {
     },
   });
 };
+
+export const useUploadMachineImageMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, file }: { id: number | string; file: File }) =>
+      machineService.uploadMachineImage(id, file),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.all });
+      queryClient.invalidateQueries({
+        queryKey: MACHINE_QUERY_KEYS.image(variables.id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: MACHINE_QUERY_KEYS.detail(variables.id),
+      });
+    },
+  });
+};
+
+export const useDeleteMachineImageMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number | string) => machineService.deleteMachineImage(id),
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.all });
+      queryClient.invalidateQueries({
+        queryKey: MACHINE_QUERY_KEYS.image(id),
+      });
+      queryClient.invalidateQueries({
+        queryKey: MACHINE_QUERY_KEYS.detail(id),
+      });
+    },
+  });
+};

@@ -10,6 +10,8 @@ import {
   Trash2,
   ImageOff,
   Edit2,
+  Upload,
+  Camera,
   Check,
   X,
   ShieldCheck,
@@ -29,16 +31,20 @@ import { toast } from "sonner";
 import {
   useGetMachineDetail,
   useGetMachineStatuses,
+  useGetMachineImage,
 } from "@/services/api/queries/useMachineQueries";
 import {
   useUpdateMachineStatusMutation,
   useUpdateMachinePropertyMutation,
   useDeleteMachineMutation,
+  useUploadMachineImageMutation,
+  useDeleteMachineImageMutation,
 } from "@/services/api/mutations/useMachineMutations";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 import { formatTypeName } from "@/utils/formatters";
 import { getModelImageUrl } from "@/utils/modelImage";
+import { extractErrorMessage } from "@/utils/errors";
 
 export const MachineDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -70,6 +76,10 @@ export const MachineDetailPage: React.FC = () => {
   const updateStatusMutation = useUpdateMachineStatusMutation();
   const updatePropertyMutation = useUpdateMachinePropertyMutation();
   const deleteMutation = useDeleteMachineMutation();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const { data: machineImage, refetch: refetchImage, isLoading: isLoadingImage } = useGetMachineImage(id || null);
+  const uploadImageMutation = useUploadMachineImageMutation();
+  const deleteImageMutation = useDeleteMachineImageMutation();
 
   if (isLoading) {
     return (
@@ -126,6 +136,14 @@ export const MachineDetailPage: React.FC = () => {
     (machineModel as any)?.imageUrl ||
     null;
 
+  const uploadedImageSrc = machineImage?.content
+    ? (machineImage.content.startsWith("data:")
+        ? machineImage.content
+        : `data:image/jpeg;base64,${machineImage.content}`)
+    : null;
+
+  const displayImageSrc = uploadedImageSrc || modelImageUrl;
+
   // Status changer handler
   const handleStatusChange = (newStatus: string) => {
     if (!id || !machine || newStatus === currentStatus) return;
@@ -172,6 +190,44 @@ export const MachineDetailPage: React.FC = () => {
           navigate("/machines");
         } catch {
           toast.error("Failed to delete machine.");
+        }
+      },
+    });
+  };
+
+  // Machine Photo Handlers
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !id) return;
+    try {
+      await uploadImageMutation.mutateAsync({ id, file });
+      toast.success("Machine photo uploaded successfully.");
+      refetchImage();
+    } catch (err: any) {
+      const msg = extractErrorMessage(err, "Failed to upload machine photo.");
+      toast.error(msg);
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleDeleteImage = () => {
+    if (!id) return;
+    setConfirmModal({
+      isOpen: true,
+      title: "Remove Machine Photo",
+      description: "Are you sure you want to delete the uploaded photo for this machine unit? The card preview will revert to the default equipment model preview.",
+      confirmText: "Delete Photo",
+      variant: "danger",
+      onConfirm: async () => {
+        try {
+          await deleteImageMutation.mutateAsync(id);
+          toast.success("Machine photo removed.");
+          setConfirmModal(null);
+          refetchImage();
+        } catch (err: any) {
+          const msg = extractErrorMessage(err, "Failed to remove machine photo.");
+          toast.error(msg);
         }
       },
     });
@@ -394,20 +450,68 @@ export const MachineDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* Model Image Preview */}
-            <div className="aspect-[4/3] w-full rounded-xl bg-muted/30 border border-border flex items-center justify-center p-4 overflow-hidden relative group">
-              {modelImageUrl ? (
-                <img
-                  src={modelImageUrl}
-                  alt={machineModel?.name || machine.license}
-                  className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200 drop-shadow-md"
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-muted-foreground/60 gap-1.5">
-                  <ImageOff className="w-10 h-10 stroke-[1.5]" />
-                  <span className="text-xs font-medium">Model Preview Unavailable</span>
+            {/* Model & Unit Photo Preview */}
+            <div className="space-y-2.5">
+              <div className="aspect-[4/3] w-full rounded-xl bg-muted/30 border border-border flex items-center justify-center p-3 overflow-hidden relative group">
+                {displayImageSrc ? (
+                  <img
+                    src={displayImageSrc}
+                    alt={machineModel?.name || machine.license}
+                    className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200 drop-shadow-md"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-muted-foreground/60 gap-1.5">
+                    <ImageOff className="w-10 h-10 stroke-[1.5]" />
+                    <span className="text-xs font-medium">No Image Available</span>
+                  </div>
+                )}
+
+                {/* Badges on image */}
+                <div className="absolute top-2.5 left-2.5">
+                  {uploadedImageSrc ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 backdrop-blur-sm">
+                      <Camera className="w-3 h-3" />
+                      <span>Unit Photo</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-muted/80 text-muted-foreground border border-border backdrop-blur-sm">
+                      <span>Model Stock Image</span>
+                    </span>
+                  )}
                 </div>
-              )}
+
+                {uploadedImageSrc && (
+                  <button
+                    onClick={handleDeleteImage}
+                    disabled={deleteImageMutation.isPending}
+                    className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white shadow-sm backdrop-blur-sm transition-colors disabled:opacity-50"
+                    title="Delete uploaded photo"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Photo Upload Actions */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImageFileChange}
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadImageMutation.isPending}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50 shadow-sm"
+                >
+                  <Upload className="w-3.5 h-3.5 text-primary" />
+                  <span>{uploadImageMutation.isPending ? "Uploading..." : uploadedImageSrc ? "Replace Photo" : "Upload Machine Photo"}</span>
+                </button>
+              </div>
             </div>
 
             {/* Model Information */}

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { machineService } from "@/services/machine/machineService";
-import { Machine, MachinePageRequest } from "@/types/machine";
+import { Machine, MachinePageRequest, MachineImageResponse } from "@/types/machine";
 
 export const MACHINE_QUERY_KEYS = {
   all: ["machine"] as const,
@@ -14,6 +14,7 @@ export const MACHINE_QUERY_KEYS = {
   byModel: (id: number | string, params?: Partial<MachinePageRequest>) =>
     [...MACHINE_QUERY_KEYS.all, "by-model", id, params] as const,
   details: () => [...MACHINE_QUERY_KEYS.all, "detail"] as const,
+  image: (id: number | string) => [...MACHINE_QUERY_KEYS.details(), String(id), "image"] as const,
   detail: (id: number | string) =>
     [...MACHINE_QUERY_KEYS.details(), String(id)] as const,
   properties: ["machine", "properties"] as const,
@@ -77,6 +78,15 @@ export const useGetMachinesByModel = (
     queryFn: () =>
       modelId ? machineService.getMachineListByModel(modelId, params) : [],
     enabled: Boolean(modelId),
+    staleTime: 1000 * 60 * 3,
+  });
+};
+
+export const useGetMachineImage = (id: number | string | null) => {
+  return useQuery<MachineImageResponse | null>({
+    queryKey: MACHINE_QUERY_KEYS.image(id || ""),
+    queryFn: () => (id ? machineService.getMachineImage(id) : null),
+    enabled: Boolean(id),
     staleTime: 1000 * 60 * 3,
   });
 };
