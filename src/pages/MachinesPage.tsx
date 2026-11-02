@@ -17,12 +17,14 @@ import {
   MapPin,
   ImageOff,
   Eye,
+  Camera,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatTypeName } from "@/utils/formatters";
 import {
   useGetMachineList,
   useGetMachineStatuses,
+  useGetMachineImage,
 } from "@/services/api/queries/useMachineQueries";
 import { useDeleteMachineMutation } from "@/services/api/mutations/useMachineMutations";
 import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
@@ -34,6 +36,176 @@ import { extractErrorMessage } from "@/utils/errors";
 interface MachinesPageProps {
   statusFilter?: "all" | "pending" | "approved" | "maintenance";
 }
+
+
+function renderStatusBadge(status?: string | null) {
+  const s = (status || "").toUpperCase();
+  switch (s) {
+    case "AVAILABLE":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          Available
+        </span>
+      );
+    case "RENTED":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+          Rented
+        </span>
+      );
+    case "MAINTENANCE":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          Maintenance
+        </span>
+      );
+    case "UNAVAILABLE":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+          Unavailable
+        </span>
+      );
+    default:
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-muted-foreground border border-border">
+          {formatTypeName(s || "Unknown")}
+        </span>
+      );
+  }
+}
+
+interface MachineCardProps {
+  machine: Machine;
+  onDelete: (machine: Machine, e: React.MouseEvent) => void;
+  deletePending: boolean;
+}
+
+const MachineCard: React.FC<MachineCardProps> = ({
+  machine: m,
+  onDelete,
+  deletePending,
+}) => {
+  const { data: machineImage } = useGetMachineImage(m.id);
+
+  const uploadedImageSrc = machineImage?.content
+    ? (machineImage.content.startsWith("data:")
+        ? machineImage.content
+        : `data:image/jpeg;base64,${machineImage.content}`)
+    : null;
+
+  const modelImageUrl = getModelImageUrl(m.machineModel?.slug);
+  const displayImageSrc = uploadedImageSrc || m.image || (m as any).imageUrl || modelImageUrl;
+  const isApproved = m.registrationStatus === "APPROVED";
+
+  return (
+    <div
+      key={m.id}
+      className="rounded-2xl border border-border bg-card shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
+    >
+      <div>
+        {/* Image Container */}
+        <div className="relative w-full h-44 bg-muted/30 border-b border-border flex items-center justify-center p-3 overflow-hidden">
+          {displayImageSrc ? (
+            <img
+              src={displayImageSrc}
+              alt={m.machineModel?.name || m.license}
+              className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200 drop-shadow-sm"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
+              <ImageOff className="w-8 h-8 stroke-[1.5]" />
+              <span className="text-[11px] font-medium">No Image Available</span>
+            </div>
+          )}
+
+          {/* Top Left Badges */}
+          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+            {renderStatusBadge(m.currentStatus)}
+            {uploadedImageSrc && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 backdrop-blur-sm">
+                <Camera className="w-2.5 h-2.5" />
+                <span>Photo</span>
+              </span>
+            )}
+          </div>
+
+          {/* Top Right Platform Badge */}
+          <div className="absolute top-2.5 right-2.5">
+            {isApproved ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 backdrop-blur-sm">
+                <ShieldCheck className="w-3 h-3" />
+                <span>Verified</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 backdrop-blur-sm">
+                <ShieldAlert className="w-3 h-3" />
+                <span>Pending</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Card Body */}
+        <div className="p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-mono font-black text-base text-foreground group-hover:text-primary transition-colors">
+                {m.license}
+              </h3>
+              <p className="text-xs font-semibold text-foreground mt-0.5 truncate max-w-[220px]">
+                {m.machineModel?.name || "Heavy Equipment Unit"}
+              </p>
+            </div>
+
+            <span className="text-[10px] font-mono text-muted-foreground bg-muted/80 px-2 py-0.5 rounded-md border border-border">
+              #{m.id}
+            </span>
+          </div>
+
+          {/* Specs Row */}
+          <div className="flex items-center gap-3 text-xs text-muted-foreground pt-1 border-t border-border/60">
+            <div className="flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>{m.yearManufactured || "N/A"}</span>
+            </div>
+            <span>•</span>
+            <div className="flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Location #{m.activeLocation || 0}</span>
+            </div>
+          </div>
+
+          {/* Description Excerpt */}
+          {m.description && (
+            <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
+              {m.description}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Card Actions Footer */}
+      <div className="p-4 pt-0 border-t border-border/60 mt-2 flex items-center gap-2">
+        <Link
+          to={`/machines/${m.id}`}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-primary/10 hover:bg-primary text-primary hover:text-white transition-colors"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          <span>View Detail</span>
+        </Link>
+
+        <button
+          onClick={(e) => onDelete(m, e)}
+          disabled={deletePending}
+          className="p-2 rounded-xl text-rose-600 hover:bg-rose-500/10 border border-rose-500/20 transition-colors disabled:opacity-50"
+          title="Delete machine unit"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+};
 
 export const MachinesPage: React.FC<MachinesPageProps> = ({
   statusFilter = "all",
@@ -127,41 +299,7 @@ export const MachinesPage: React.FC<MachinesPageProps> = ({
     return true;
   });
 
-  const getStatusBadge = (status?: string | null) => {
-    const s = (status || "").toUpperCase();
-    switch (s) {
-      case "AVAILABLE":
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            Available
-          </span>
-        );
-      case "RENTED":
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-            Rented
-          </span>
-        );
-      case "MAINTENANCE":
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-            Maintenance
-          </span>
-        );
-      case "UNAVAILABLE":
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-            Unavailable
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-muted-foreground border border-border">
-            {formatTypeName(s || "Unknown")}
-          </span>
-        );
-    }
-  };
+  // getStatusBadge moved to renderStatusBadge
 
   return (
     <div className="space-y-6">
@@ -255,112 +393,14 @@ export const MachinesPage: React.FC<MachinesPageProps> = ({
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredMachines.map((m: Machine) => {
-            const imageUrl = getModelImageUrl(m.machineModel?.slug);
-            const isApproved = m.registrationStatus === "APPROVED";
-
-            return (
-              <div
-                key={m.id}
-                className="rounded-2xl border border-border bg-card shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col justify-between group"
-              >
-                <div>
-                  {/* Image Container */}
-                  <div className="relative w-full h-44 bg-muted/30 border-b border-border flex items-center justify-center p-3 overflow-hidden">
-                    {imageUrl ? (
-                      <img
-                        src={imageUrl}
-                        alt={m.machineModel?.name || m.license}
-                        className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200 drop-shadow-sm"
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
-                        <ImageOff className="w-8 h-8 stroke-[1.5]" />
-                        <span className="text-[11px] font-medium">No Model Image</span>
-                      </div>
-                    )}
-
-                    {/* Top Badges */}
-                    <div className="absolute top-2.5 left-2.5">
-                      {getStatusBadge(m.currentStatus)}
-                    </div>
-
-                    <div className="absolute top-2.5 right-2.5">
-                      {isApproved ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 backdrop-blur-sm">
-                          <ShieldCheck className="w-3 h-3" />
-                          <span>Verified</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 backdrop-blur-sm">
-                          <ShieldAlert className="w-3 h-3" />
-                          <span>Pending</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Card Body */}
-                  <div className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-mono font-black text-base text-foreground group-hover:text-primary transition-colors">
-                          {m.license}
-                        </h3>
-                        <p className="text-xs font-semibold text-foreground mt-0.5 truncate max-w-[220px]">
-                          {m.machineModel?.name || "Heavy Equipment Unit"}
-                        </p>
-                      </div>
-
-                      <span className="text-[10px] font-mono text-muted-foreground bg-muted/80 px-2 py-0.5 rounded-md border border-border">
-                        #{m.id}
-                      </span>
-                    </div>
-
-                    {/* Specs Row */}
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground pt-1 border-t border-border/60">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span>{m.yearManufactured || "N/A"}</span>
-                      </div>
-                      <span>•</span>
-                      <div className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
-                        <span>Location #{m.activeLocation || 0}</span>
-                      </div>
-                    </div>
-
-                    {/* Description Excerpt */}
-                    {m.description && (
-                      <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
-                        {m.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Card Actions Footer */}
-                <div className="p-4 pt-0 border-t border-border/60 mt-2 flex items-center gap-2">
-                  <Link
-                    to={`/machines/${m.id}`}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-primary/10 hover:bg-primary text-primary hover:text-white transition-colors"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>View Detail</span>
-                  </Link>
-
-                  <button
-                    onClick={(e) => handleDeleteMachine(m, e)}
-                    disabled={deleteMutation.isPending}
-                    className="p-2 rounded-xl text-rose-600 hover:bg-rose-500/10 border border-rose-500/20 transition-colors"
-                    title="Delete machine unit"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+          {filteredMachines.map((m: Machine) => (
+            <MachineCard
+              key={m.id}
+              machine={m}
+              onDelete={handleDeleteMachine}
+              deletePending={deleteMutation.isPending}
+            />
+          ))}
         </div>
       )}
 
