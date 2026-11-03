@@ -4,13 +4,13 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 import {
   useGetMachineList,
   useGetMachineImage,
 } from "@/services/api/queries/useMachineQueries";
 import { Machine } from "@/types/machine";
-import { formatTypeName } from "@/utils/formatters";
 import { getModelImageUrl } from "@/utils/modelImage";
 import {
   Truck,
@@ -27,43 +27,8 @@ import {
   Settings,
 } from "lucide-react";
 
-function renderOperatingStatusBadge(status?: string | null) {
-  const s = (status || "").toUpperCase();
-  switch (s) {
-    case "AVAILABLE":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-          Available
-        </span>
-      );
-    case "RENTED":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-          Rented
-        </span>
-      );
-    case "MAINTENANCE":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-          Maintenance
-        </span>
-      );
-    case "UNAVAILABLE":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-          Unavailable
-        </span>
-      );
-    default:
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-muted-foreground border border-border">
-          {formatTypeName(s || "Unknown")}
-        </span>
-      );
-  }
-}
-
 const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) => {
+  const { t, translateStatus } = useLanguage();
   const { data: machineImage } = useGetMachineImage(m.id);
 
   const uploadedImageSrc = machineImage?.content
@@ -76,6 +41,18 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
   const displayImageSrc =
     uploadedImageSrc || m.image || (m as any).imageUrl || modelImageUrl;
   const isApproved = m.registrationStatus === "APPROVED";
+
+  const statusUpper = (m.currentStatus || "").toUpperCase();
+  const statusColorClass =
+    statusUpper === "AVAILABLE"
+      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+      : statusUpper === "RENTED"
+      ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20"
+      : statusUpper === "MAINTENANCE"
+      ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+      : statusUpper === "UNAVAILABLE"
+      ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
+      : "bg-muted text-muted-foreground border-border";
 
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden flex flex-col justify-between">
@@ -90,24 +67,28 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
           ) : (
             <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
               <ImageOff className="w-7 h-7 stroke-[1.5]" />
-              <span className="text-[11px] font-medium">No Image</span>
+              <span className="text-[11px] font-medium">{t.common.noImage}</span>
             </div>
           )}
 
           <div className="absolute top-2.5 left-2.5">
-            {renderOperatingStatusBadge(m.currentStatus)}
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${statusColorClass}`}
+            >
+              {translateStatus(m.currentStatus)}
+            </span>
           </div>
 
           <div className="absolute top-2.5 right-2.5">
             {isApproved ? (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 <ShieldCheck className="w-3 h-3" />
-                <span>Verified</span>
+                <span>{t.status.APPROVED}</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                 <ShieldAlert className="w-3 h-3" />
-                <span>Pending</span>
+                <span>{t.status.PENDING}</span>
               </span>
             )}
           </div>
@@ -117,10 +98,12 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="font-mono font-bold text-sm text-foreground">
-                {m.license || `Unit #${m.id}`}
+                {m.license || `#${m.id}`}
               </h3>
               <p className="text-xs font-medium text-muted-foreground mt-0.5 truncate max-w-[220px]">
-                {m.machineModel?.name || "Heavy Equipment Unit"}
+                {m.machineModel?.name?.split("|")[0]?.trim() ||
+                  m.machineModel?.description ||
+                  "—"}
               </p>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md border border-border">
@@ -136,7 +119,9 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
             <span>•</span>
             <div className="flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Location #{m.activeLocation || 0}</span>
+              <span>
+                {t.common.location} #{m.activeLocation || 0}
+              </span>
             </div>
           </div>
         </div>
@@ -148,7 +133,7 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
           className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-muted/40 hover:bg-muted text-foreground transition-colors"
         >
           <Eye className="w-3.5 h-3.5" />
-          <span>View Machine Details</span>
+          <span>{t.dashboard.viewDetails}</span>
         </Link>
       </div>
     </div>
@@ -157,6 +142,7 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
 
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const {
@@ -184,7 +170,7 @@ export const DashboardPage: React.FC = () => {
     account?.businessName?.trim() ||
     account?.username?.trim() ||
     user?.name?.trim() ||
-    "Machine Owner";
+    t.brand.role;
 
   const isAccountVerified =
     account?.registrationStatus === "APPROVED" ||
@@ -202,7 +188,7 @@ export const DashboardPage: React.FC = () => {
   ).length;
 
   if (isLoadingAccount && isLoadingMachines) {
-    return <LoadingSpinner message="Loading your dashboard..." />;
+    return <LoadingSpinner message={t.dashboard.loading} />;
   }
 
   return (
@@ -221,28 +207,29 @@ export const DashboardPage: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
-                  Welcome, {ownerDisplayName}
+                  {t.dashboard.welcome}, {ownerDisplayName}
                 </h1>
-                {account && (
-                  isAccountVerified ? (
+                {account &&
+                  (isAccountVerified ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                       <ShieldCheck className="w-3 h-3" />
-                      <span>Verified Owner</span>
+                      <span>{t.status.verifiedOwner}</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                       <ShieldAlert className="w-3 h-3" />
-                      <span>Pending Verification</span>
+                      <span>{t.status.pendingVerification}</span>
                     </span>
-                  )
-                )}
+                  ))}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 {account?.username ? `@${account.username}` : ""}
-                {account?.username && (account?.region || account?.city) ? " • " : ""}
+                {account?.username && (account?.region || account?.city)
+                  ? " • "
+                  : ""}
                 {account?.region || account?.city
                   ? [account.city, account.region].filter(Boolean).join(", ")
-                  : "Manage your registered machinery fleet and equipment status."}
+                  : t.dashboard.subtitleFallback}
               </p>
             </div>
           </div>
@@ -256,7 +243,7 @@ export const DashboardPage: React.FC = () => {
               <RefreshCw
                 className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
               />
-              <span>Refresh</span>
+              <span>{t.common.refresh}</span>
             </button>
 
             <Link
@@ -264,7 +251,7 @@ export const DashboardPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors"
             >
               <Settings className="w-3.5 h-3.5" />
-              <span>Account Settings</span>
+              <span>{t.dashboard.accountSettings}</span>
             </Link>
 
             <button
@@ -272,16 +259,16 @@ export const DashboardPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Register Machine</span>
+              <span>{t.dashboard.registerMachine}</span>
             </button>
           </div>
         </div>
 
-        {/* Live Fleet Summary Strip (Derived strictly from /machine/list) */}
+        {/* Live Fleet Summary Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-border/60">
           <div className="p-3 rounded-lg bg-muted/30 border border-border">
             <span className="text-[11px] font-medium text-muted-foreground">
-              Registered Machines
+              {t.dashboard.registeredMachines}
             </span>
             <p className="text-xl font-bold text-foreground mt-0.5">
               {totalMachines}
@@ -289,7 +276,7 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="p-3 rounded-lg bg-muted/30 border border-border">
             <span className="text-[11px] font-medium text-muted-foreground">
-              Available
+              {t.dashboard.available}
             </span>
             <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
               {availableMachines}
@@ -297,7 +284,7 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="p-3 rounded-lg bg-muted/30 border border-border">
             <span className="text-[11px] font-medium text-muted-foreground">
-              Currently Rented
+              {t.dashboard.currentlyRented}
             </span>
             <p className="text-xl font-bold text-sky-600 dark:text-sky-400 mt-0.5">
               {rentedMachines}
@@ -305,7 +292,7 @@ export const DashboardPage: React.FC = () => {
           </div>
           <div className="p-3 rounded-lg bg-muted/30 border border-border">
             <span className="text-[11px] font-medium text-muted-foreground">
-              Pending Approval
+              {t.dashboard.pendingApproval}
             </span>
             <p className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">
               {pendingApprovalMachines}
@@ -319,14 +306,20 @@ export const DashboardPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-foreground">
-              Your Machinery Fleet
+              {t.dashboard.fleetTitle}
             </h2>
             <p className="text-xs text-muted-foreground">
               {totalMachines === 0
-                ? "No machinery units registered yet."
-                : `Showing ${Math.min(machines.length, 6)} of ${totalMachines} registered ${
-                    totalMachines === 1 ? "machine" : "machines"
-                  }`}
+                ? t.dashboard.fleetEmptySub
+                : t.dashboard.fleetShowing
+                    .replace("{shown}", String(Math.min(machines.length, 6)))
+                    .replace("{total}", String(totalMachines))
+                    .replace(
+                      "{unit}",
+                      totalMachines === 1
+                        ? t.dashboard.machineSingular
+                        : t.dashboard.machinePlural
+                    )}
             </p>
           </div>
 
@@ -336,7 +329,7 @@ export const DashboardPage: React.FC = () => {
                 to="/machines"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors"
               >
-                <span>View All Machines</span>
+                <span>{t.dashboard.viewAllMachines}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )}
@@ -344,19 +337,19 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {isLoadingMachines ? (
-          <LoadingSpinner message="Loading your machines..." />
+          <LoadingSpinner message={t.dashboard.loadingMachines} />
         ) : machines.length === 0 ? (
           <EmptyState
             icon={Truck}
-            title="No machines registered yet"
-            description="Register your first heavy equipment unit to list it on the marketplace and manage its availability."
+            title={t.dashboard.emptyTitle}
+            description={t.dashboard.emptyDesc}
             action={
               <button
                 onClick={() => setIsCreateModalOpen(true)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                <span>Register Machine</span>
+                <span>{t.dashboard.registerMachine}</span>
               </button>
             }
           />

@@ -5,6 +5,8 @@ function extractArray<T>(resData: any): T[] {
   if (!resData) return [];
   if (Array.isArray(resData)) return resData;
   if (Array.isArray(resData.body)) return resData.body;
+  if (Array.isArray(resData.result)) return resData.result;
+  if (Array.isArray(resData.content)) return resData.content;
   if (Array.isArray(resData.data)) return resData.data;
   if (Array.isArray(resData.items)) return resData.items;
   if (Array.isArray(resData.machines)) return resData.machines;
@@ -18,6 +20,9 @@ function extractObject<T>(resData: any, fallback: T): T {
   if (resData.body && typeof resData.body === "object" && !Array.isArray(resData.body)) {
     return resData.body;
   }
+  if (resData.result && typeof resData.result === "object" && !Array.isArray(resData.result)) {
+    return resData.result;
+  }
   if (resData.data && typeof resData.data === "object" && !Array.isArray(resData.data)) {
     return resData.data;
   }
@@ -26,6 +31,17 @@ function extractObject<T>(resData: any, fallback: T): T {
   }
   return fallback;
 }
+
+const EMPTY_STATS: DashboardStats = {
+  totalMachines: 0,
+  pendingMachineApprovals: 0,
+  activeRentals: 0,
+  pendingRentalApprovals: 0,
+  totalRevenue: 0,
+  revenueChangeMonth: 0,
+  totalAccounts: 0,
+  systemStatus: "operational",
+};
 
 export const adminService = {
   // Dashboard stats
@@ -38,27 +54,9 @@ export const adminService = {
         },
         true
       );
-      return extractObject<DashboardStats>(response.data, {
-        totalMachines: 48,
-        pendingMachineApprovals: 5,
-        activeRentals: 19,
-        pendingRentalApprovals: 7,
-        totalRevenue: 2840500,
-        revenueChangeMonth: 18.4,
-        totalAccounts: 142,
-        systemStatus: "operational",
-      });
+      return extractObject<DashboardStats>(response.data, EMPTY_STATS);
     } catch {
-      return {
-        totalMachines: 48,
-        pendingMachineApprovals: 5,
-        activeRentals: 19,
-        pendingRentalApprovals: 7,
-        totalRevenue: 2840500,
-        revenueChangeMonth: 18.4,
-        totalAccounts: 142,
-        systemStatus: "operational",
-      };
+      return EMPTY_STATS;
     }
   },
 

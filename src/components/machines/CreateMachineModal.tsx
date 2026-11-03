@@ -1,32 +1,59 @@
-import React from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createMachineSchema, CreateMachineFormData } from "@/schemas";
 import { useCreateMachineMutation } from "@/services/api/mutations/useMachineMutations";
-import { useGetMachineModels } from "@/services/api/queries/useCatalogQueries";
+import {
+  useGetMachineModels,
+  useGetManufacturers,
+} from "@/services/api/queries/useCatalogQueries";
 import { useGetMachineStatuses } from "@/services/api/queries/useMachineQueries";
+import { useLanguage } from "@/context/LanguageContext";
 import { formatTypeName } from "@/utils/formatters";
 import { X, Truck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { extractErrorMessage } from "@/utils/errors";
+import { MachineModel } from "@/types";
 
 interface CreateMachineModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+function getModelManufacturer(model: MachineModel): string {
+  return (model.manufacturerName || "Other").trim();
+}
+
+function getModelCategory(model: MachineModel): string {
+  return (
+    model.classificationName ||
+    model.subClassificationDto?.classification?.name?.split("|")[0]?.trim() ||
+    model.subClassificationName ||
+    model.subClassificationDto?.name?.split("|")[0]?.trim() ||
+    model.machineType ||
+    "General"
+  ).trim();
+}
+
 export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { t, translateStatus } = useLanguage();
   const createMutation = useCreateMachineMutation();
   const { data: models = [] } = useGetMachineModels();
+  const { data: manufacturersList = [] } = useGetManufacturers();
   const { data: machineStatuses = [] } = useGetMachineStatuses();
+
+  const [selectedManufacturer, setSelectedManufacturer] = useState<string>("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateMachineFormData>({
     resolver: zodResolver(createMachineSchema),
@@ -40,7 +67,74 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
     },
   });
 
+  const selectedModelId = watch("modelId");
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedManufacturer("");
+      setSelectedCategory("");
+    }
+  }, [isOpen]);
+
+  // 1. Unique Manufacturers derived from models (with fallback to manufacturers endpoint)
+  const manufacturerOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of models) {
+      const mfg = getModelManufacturer(m);
+      if (mfg) set.add(mfg);
+    }
+    if (set.size === 0) {
+      for (const mfg of manufacturersList) {
+        if (mfg?.name) set.add(mfg.name.trim());
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [models, manufacturersList]);
+
+  // 2. Categories / Classifications available for the selected Manufacturer
+  const categoryOptions = useMemo(() => {
+    if (!selectedManufacturer) return [];
+    const set = new Set<string>();
+    for (const m of models) {
+      if (getModelManufacturer(m) === selectedManufacturer) {
+        const cat = getModelCategory(m);
+        if (cat) set.add(cat);
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [models, selectedManufacturer]);
+
+  // 3. Models filtered by selected Manufacturer + selected Category
+  const filteredModels = useMemo(() => {
+    if (!selectedManufacturer || !selectedCategory) return [];
+    return models
+      .filter(
+        (m) =>
+          getModelManufacturer(m) === selectedManufacturer &&
+          getModelCategory(m) === selectedCategory
+      )
+      .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  }, [models, selectedManufacturer, selectedCategory]);
+
   if (!isOpen) return null;
+
+  const handleManufacturerChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const mfg = e.target.value;
+    setSelectedManufacturer(mfg);
+    setSelectedCategory("");
+    setValue("modelId", 0);
+  };
+
+  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const cat = e.target.value;
+    setSelectedCategory(cat);
+    setValue("modelId", 0);
+  };
+
+  const handleModelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const id = Number(e.target.value) || 0;
+    setValue("modelId", id, { shouldValidate: true });
+  };
 
   const onSubmit = async (data: CreateMachineFormData) => {
     try {
@@ -52,19 +146,21 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
         description: (data.description || "").trim(),
         activeLocation: Number(data.activeLocation || 0),
       });
-      toast.success("Machine added to your fleet successfully!");
+      toast.success(t.createMachine.successToast);
       reset();
+      setSelectedManufacturer("");
+      setSelectedCategory("");
       onClose();
     } catch (err: any) {
       console.error("Create machine error:", err);
-      const msg = extractErrorMessage(err, "Failed to register machine unit.");
+      const msg = extractErrorMessage(err, t.createMachine.errorToast);
       toast.error(msg);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-150">
+      <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-border/60">
           <div className="flex items-center gap-2.5">
@@ -73,14 +169,15 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-foreground">
-                Add Machine to Fleet
+                {t.createMachine.title}
               </h2>
               <p className="text-xs text-muted-foreground">
-                Register a new equipment unit under your ownership
+                {t.createMachine.subtitle}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
@@ -94,13 +191,13 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
             {/* License Plate */}
             <div className="space-y-1 sm:col-span-2">
               <label className="font-semibold text-foreground">
-                License Plate / Serial Number <span className="text-destructive">*</span>
+                {t.createMachine.licenseLabel} <span className="text-destructive">*</span>
               </label>
               <input
                 {...register("license")}
                 type="text"
                 autoFocus
-                placeholder="e.g. 3-AA-99881 or Serial No."
+                placeholder={t.createMachine.licensePlaceholder}
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground font-mono uppercase focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {errors.license && (
@@ -108,21 +205,79 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
               )}
             </div>
 
-            {/* Model Select */}
-            <div className="space-y-1 sm:col-span-2">
+            {/* Step 1: Manufacturer Select */}
+            <div className="space-y-1">
               <label className="font-semibold text-foreground">
-                Machinery Model <span className="text-destructive">*</span>
+                {t.createMachine.manufacturerLabel} <span className="text-destructive">*</span>
               </label>
               <select
-                {...register("modelId", { valueAsNumber: true })}
+                value={selectedManufacturer}
+                onChange={handleManufacturerChange}
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               >
-                <option value={0}>Select certified model...</option>
-                {models.map((model) => (
-                  <option key={model.id} value={model.id}>
-                    {model.name} {model.description ? `- ${model.description}` : ""}
+                <option value="">{t.createMachine.manufacturerPlaceholder}</option>
+                {manufacturerOptions.map((mfg) => (
+                  <option key={mfg} value={mfg}>
+                    {mfg}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            {/* Step 2: Classification / Category Select */}
+            <div className="space-y-1">
+              <label className="font-semibold text-foreground">
+                {t.createMachine.classificationLabel} <span className="text-destructive">*</span>
+              </label>
+              <select
+                value={selectedCategory}
+                onChange={handleCategoryChange}
+                disabled={!selectedManufacturer}
+                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <option value="">
+                  {selectedManufacturer
+                    ? t.createMachine.classificationPlaceholder
+                    : t.createMachine.selectManufacturerFirst}
+                </option>
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Step 3: Filtered Model Select */}
+            <div className="space-y-1 sm:col-span-2">
+              <label className="font-semibold text-foreground">
+                {t.createMachine.modelLabel} <span className="text-destructive">*</span>
+              </label>
+              <select
+                value={selectedModelId || 0}
+                onChange={handleModelChange}
+                disabled={!selectedManufacturer || !selectedCategory}
+                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <option value={0}>
+                  {!selectedManufacturer
+                    ? t.createMachine.selectManufacturerFirst
+                    : !selectedCategory
+                    ? t.createMachine.selectClassificationFirst
+                    : t.createMachine.modelPlaceholder}
+                </option>
+                {filteredModels.map((model) => {
+                  const subName = model.subClassificationName;
+                  const label =
+                    subName && subName !== selectedCategory
+                      ? `${model.name} (${subName})`
+                      : model.name;
+                  return (
+                    <option key={model.id} value={model.id}>
+                      {label}
+                    </option>
+                  );
+                })}
               </select>
               {errors.modelId && (
                 <p className="text-[11px] text-destructive">{errors.modelId.message}</p>
@@ -131,7 +286,9 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
 
             {/* Initial Operating Status */}
             <div className="space-y-1">
-              <label className="font-semibold text-foreground">Operating Status</label>
+              <label className="font-semibold text-foreground">
+                {t.createMachine.statusLabel}
+              </label>
               <select
                 {...register("currentStatus")}
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
@@ -141,7 +298,7 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
                   : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"]
                 ).map((st) => (
                   <option key={st} value={st}>
-                    {formatTypeName(st)}
+                    {translateStatus(st) || formatTypeName(st)}
                   </option>
                 ))}
               </select>
@@ -149,7 +306,9 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
 
             {/* Year Manufactured */}
             <div className="space-y-1">
-              <label className="font-semibold text-foreground">Year Manufactured</label>
+              <label className="font-semibold text-foreground">
+                {t.createMachine.yearLabel}
+              </label>
               <input
                 {...register("yearManufactured", { valueAsNumber: true })}
                 type="number"
@@ -157,13 +316,17 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {errors.yearManufactured && (
-                <p className="text-[11px] text-destructive">{errors.yearManufactured.message}</p>
+                <p className="text-[11px] text-destructive">
+                  {errors.yearManufactured.message}
+                </p>
               )}
             </div>
 
             {/* Active Location */}
             <div className="space-y-1 sm:col-span-2">
-              <label className="font-semibold text-foreground">Depot / Yard Location ID</label>
+              <label className="font-semibold text-foreground">
+                {t.createMachine.locationLabel}
+              </label>
               <input
                 {...register("activeLocation", { valueAsNumber: true })}
                 type="number"
@@ -174,11 +337,13 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
 
             {/* Description */}
             <div className="space-y-1 sm:col-span-2">
-              <label className="font-semibold text-foreground">Notes & Condition</label>
+              <label className="font-semibold text-foreground">
+                {t.createMachine.notesLabel}
+              </label>
               <textarea
                 {...register("description")}
                 rows={3}
-                placeholder="Machine condition, attachments included, yard address..."
+                placeholder={t.createMachine.notesPlaceholder}
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -191,20 +356,20 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
               onClick={onClose}
               className="px-4 py-2 rounded-xl border border-border hover:bg-muted text-foreground font-semibold transition-colors"
             >
-              Cancel
+              {t.common.cancel}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || createMutation.isPending}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 transition-colors shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-white font-bold hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {isSubmitting || createMutation.isPending ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Registering...</span>
+                  <span>{t.createMachine.registering}</span>
                 </>
               ) : (
-                <span>Register Machine</span>
+                <span>{t.createMachine.submit}</span>
               )}
             </button>
           </div>

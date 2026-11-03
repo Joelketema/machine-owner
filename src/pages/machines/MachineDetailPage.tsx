@@ -25,7 +25,6 @@ import {
   Phone,
   Building,
   CheckCircle2,
-  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -45,12 +44,13 @@ import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 import { formatTypeName } from "@/utils/formatters";
 import { getModelImageUrl } from "@/utils/modelImage";
 import { extractErrorMessage } from "@/utils/errors";
+import { useLanguage } from "@/context/LanguageContext";
 
 export const MachineDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t, translateStatus } = useLanguage();
 
-  // Confirmation dialog state (always placed before early returns)
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -60,7 +60,6 @@ export const MachineDetailPage: React.FC = () => {
     onConfirm: () => Promise<void>;
   } | null>(null);
 
-  // In-line property editing state
   const [editingProperty, setEditingProperty] = useState<string | null>(null);
   const [propertyNewValue, setPropertyNewValue] = useState("");
 
@@ -77,7 +76,9 @@ export const MachineDetailPage: React.FC = () => {
   const updatePropertyMutation = useUpdateMachinePropertyMutation();
   const deleteMutation = useDeleteMachineMutation();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const { data: machineImage, refetch: refetchImage, isLoading: isLoadingImage } = useGetMachineImage(id || null);
+  const { data: machineImage, refetch: refetchImage } = useGetMachineImage(
+    id || null
+  );
   const uploadImageMutation = useUploadMachineImageMutation();
   const deleteImageMutation = useDeleteMachineImageMutation();
 
@@ -85,15 +86,18 @@ export const MachineDetailPage: React.FC = () => {
     return (
       <div className="space-y-6 max-w-7xl mx-auto pb-16">
         <div className="h-8 w-44 bg-muted/60 animate-pulse rounded-lg" />
-        <div className="h-44 bg-card rounded-2xl border border-border animate-pulse" />
+        <div className="h-44 bg-card rounded-xl border border-border animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 bg-card rounded-2xl border border-border animate-pulse" />
+            <div
+              key={i}
+              className="h-24 bg-card rounded-xl border border-border animate-pulse"
+            />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="h-96 bg-card rounded-2xl border border-border animate-pulse" />
-          <div className="lg:col-span-2 h-96 bg-card rounded-2xl border border-border animate-pulse" />
+          <div className="h-96 bg-card rounded-xl border border-border animate-pulse" />
+          <div className="lg:col-span-2 h-96 bg-card rounded-xl border border-border animate-pulse" />
         </div>
       </div>
     );
@@ -102,19 +106,21 @@ export const MachineDetailPage: React.FC = () => {
   if (isError || !machine) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center max-w-md mx-auto">
-        <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-4">
+        <div className="w-16 h-16 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mb-4">
           <Truck className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-bold text-foreground">Machine Not Found</h2>
+        <h2 className="text-xl font-bold text-foreground">
+          {t.machineDetail.notFoundTitle}
+        </h2>
         <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-          We could not load machine #{id}. It may have been removed or you do not have permission to access it.
+          {t.machineDetail.notFoundDesc}
         </p>
         <button
           onClick={() => navigate("/machines")}
-          className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
+          className="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Return to Machines List</span>
+          <span>{t.machineDetail.returnToList}</span>
         </button>
       </div>
     );
@@ -129,7 +135,6 @@ export const MachineDetailPage: React.FC = () => {
   const classification = subClass?.classification;
   const owner = machine.owner;
 
-  // Resolve thumbnail image
   const modelImageUrl =
     getModelImageUrl(machineModel?.slug) ||
     machine.image ||
@@ -137,14 +142,13 @@ export const MachineDetailPage: React.FC = () => {
     null;
 
   const uploadedImageSrc = machineImage?.content
-    ? (machineImage.content.startsWith("data:")
-        ? machineImage.content
-        : `data:image/jpeg;base64,${machineImage.content}`)
+    ? machineImage.content.startsWith("data:")
+      ? machineImage.content
+      : `data:image/jpeg;base64,${machineImage.content}`
     : null;
 
   const displayImageSrc = uploadedImageSrc || modelImageUrl;
 
-  // Status changer handler
   const handleStatusChange = (newStatus: string) => {
     if (!id || !machine || newStatus === currentStatus) return;
     const variant =
@@ -156,14 +160,16 @@ export const MachineDetailPage: React.FC = () => {
 
     setConfirmModal({
       isOpen: true,
-      title: "Update Machine Operating Status",
+      title: t.machineDetail.operatingStatus,
       description: `Change operating status of machine "${machine.license}" from ${formatTypeName(currentStatus)} to ${formatTypeName(newStatus)}?`,
-      confirmText: `Set to ${formatTypeName(newStatus)}`,
+      confirmText: t.common.save,
       variant,
       onConfirm: async () => {
         try {
           await updateStatusMutation.mutateAsync({ id, status: newStatus });
-          toast.success(`Operating status updated to ${formatTypeName(newStatus)}.`);
+          toast.success(
+            `Operating status updated to ${formatTypeName(newStatus)}.`
+          );
           setConfirmModal(null);
           refetch();
         } catch {
@@ -173,14 +179,16 @@ export const MachineDetailPage: React.FC = () => {
     });
   };
 
-  // Delete handler
   const handleDelete = () => {
     if (!id || !machine) return;
     setConfirmModal({
       isOpen: true,
-      title: "Delete Machine Unit",
-      description: `Are you sure you want to permanently delete machine "${machine.license}" (Unit #${machine.id})? This will remove all associated telemetry and records from the fleet.`,
-      confirmText: "Delete Permanently",
+      title: t.machines.deleteTitle,
+      description: t.machines.deleteDesc.replace(
+        "{license}",
+        machine.license || ""
+      ),
+      confirmText: t.machines.deleteConfirm,
       variant: "danger",
       onConfirm: async () => {
         try {
@@ -195,8 +203,9 @@ export const MachineDetailPage: React.FC = () => {
     });
   };
 
-  // Machine Photo Handlers
-  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file || !id) return;
     try {
@@ -216,8 +225,9 @@ export const MachineDetailPage: React.FC = () => {
     setConfirmModal({
       isOpen: true,
       title: "Remove Machine Photo",
-      description: "Are you sure you want to delete the uploaded photo for this machine unit? The card preview will revert to the default equipment model preview.",
-      confirmText: "Delete Photo",
+      description:
+        "Are you sure you want to delete the uploaded photo for this machine unit?",
+      confirmText: t.common.delete,
       variant: "danger",
       onConfirm: async () => {
         try {
@@ -226,14 +236,16 @@ export const MachineDetailPage: React.FC = () => {
           setConfirmModal(null);
           refetchImage();
         } catch (err: any) {
-          const msg = extractErrorMessage(err, "Failed to remove machine photo.");
+          const msg = extractErrorMessage(
+            err,
+            "Failed to remove machine photo."
+          );
           toast.error(msg);
         }
       },
     });
   };
 
-  // Start inline edit
   const handleStartEditProperty = (prop: string, currentValue: any) => {
     setEditingProperty(prop);
     setPropertyNewValue(
@@ -243,7 +255,6 @@ export const MachineDetailPage: React.FC = () => {
     );
   };
 
-  // Save inline edit
   const handleSaveProperty = async () => {
     if (!id || !editingProperty) return;
     try {
@@ -267,20 +278,47 @@ export const MachineDetailPage: React.FC = () => {
     }
   };
 
-  // Editable properties list matching the API schema
   const editableProperties = [
-    { key: "license", label: "License Plate", value: machine.license, type: "text" },
+    {
+      key: "license",
+      label: t.machineDetail.propLicense,
+      value: machine.license,
+      type: "text",
+    },
     {
       key: "currentStatus",
-      label: "Operating Status",
+      label: t.machineDetail.propStatus,
       value: machine.currentStatus,
       type: "select",
-      options: machineStatuses.length > 0 ? machineStatuses : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"],
+      options:
+        machineStatuses.length > 0
+          ? machineStatuses
+          : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"],
     },
-    { key: "yearManufactured", label: "Year Manufactured", value: machine.yearManufactured || "N/A", type: "number" },
-    { key: "activeLocation", label: "Location Zone ID", value: machine.activeLocation ?? "None", type: "text" },
-    { key: "description", label: "Description / Notes", value: machine.description || "None", type: "textarea" },
-    { key: "type", label: "Equipment Type", value: machine.type || classification?.type || "Standard", type: "text" },
+    {
+      key: "yearManufactured",
+      label: t.machineDetail.propYear,
+      value: machine.yearManufactured || "N/A",
+      type: "number",
+    },
+    {
+      key: "activeLocation",
+      label: t.machineDetail.propLocation,
+      value: machine.activeLocation ?? t.common.none,
+      type: "text",
+    },
+    {
+      key: "description",
+      label: t.machineDetail.propDescription,
+      value: machine.description || t.common.none,
+      type: "textarea",
+    },
+    {
+      key: "type",
+      label: t.machineDetail.propType,
+      value: machine.type || classification?.type || "Standard",
+      type: "text",
+    },
   ];
 
   return (
@@ -292,20 +330,20 @@ export const MachineDetailPage: React.FC = () => {
           className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-foreground transition-colors group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-          <span>Back to Machine Fleet</span>
+          <span>{t.machineDetail.backToFleet}</span>
         </button>
 
         <div className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
-          <span>Machine Unit</span>
+          <span>{t.machineDetail.machineUnit}</span>
           <span className="text-foreground font-semibold">#{machine.id}</span>
         </div>
       </div>
 
       {/* Main Header Banner */}
-      <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+      <div className="bg-card rounded-xl border border-border p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-2xl shadow-sm shrink-0">
+            <div className="w-16 h-16 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-2xl shrink-0">
               <Truck className="w-8 h-8" />
             </div>
 
@@ -318,24 +356,26 @@ export const MachineDetailPage: React.FC = () => {
                 {isApproved ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Verified Unit</span>
+                    <span>{t.status.verifiedUnit}</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                     <ShieldAlert className="w-3.5 h-3.5" />
-                    <span>Verification Pending</span>
+                    <span>{t.status.verificationPending}</span>
                   </span>
                 )}
               </div>
 
               <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
                 <span className="font-semibold text-foreground">
-                  {machineModel?.description || machineModel?.name || "Equipment Model"}
+                  {machineModel?.description ||
+                    machineModel?.name?.split("|")[0]?.trim() ||
+                    t.machineDetail.equipmentModel}
                 </span>
                 {subClass?.name && (
                   <>
                     <span>•</span>
-                    <span>{subClass.name}</span>
+                    <span>{subClass.name.split("|")[0].trim()}</span>
                   </>
                 )}
                 {classification?.name && (
@@ -354,20 +394,20 @@ export const MachineDetailPage: React.FC = () => {
           <div className="flex items-center gap-2.5 shrink-0">
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground font-medium hidden sm:inline-block">
-                Status:
+                {t.machineDetail.statusLabel}
               </span>
               <select
                 value={currentStatus}
                 onChange={(e) => handleStatusChange(e.target.value)}
                 disabled={updateStatusMutation.isPending}
-                className="px-3 py-2 rounded-xl text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-primary shadow-sm disabled:opacity-50"
+                className="px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
               >
                 {(machineStatuses.length > 0
                   ? machineStatuses
                   : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"]
                 ).map((st) => (
                   <option key={st} value={st}>
-                    {formatTypeName(st)}
+                    {translateStatus(st) || formatTypeName(st)}
                   </option>
                 ))}
               </select>
@@ -376,11 +416,11 @@ export const MachineDetailPage: React.FC = () => {
             <button
               onClick={handleDelete}
               disabled={deleteMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-500/10 border border-rose-500/20 transition-colors disabled:opacity-50 shadow-sm"
-              title="Delete machine unit"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-500/10 border border-rose-500/20 transition-colors disabled:opacity-50"
+              title={t.machineDetail.deleteUnit}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete Unit</span>
+              <span>{t.machineDetail.deleteUnit}</span>
             </button>
           </div>
         </div>
@@ -388,46 +428,62 @@ export const MachineDetailPage: React.FC = () => {
 
       {/* Key Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+        <div className="bg-card rounded-xl border border-border p-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
             <Gauge className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] text-muted-foreground font-medium">Operating Status</p>
-            <p className="text-sm font-bold text-foreground mt-0.5">{formatTypeName(currentStatus)}</p>
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground font-medium">Platform Status</p>
-            <p className="text-sm font-bold text-foreground mt-0.5">{registrationStatus}</p>
-          </div>
-        </div>
-
-        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <Calendar className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground font-medium">Manufactured Year</p>
+            <p className="text-[11px] text-muted-foreground font-medium">
+              {t.machineDetail.operatingStatus}
+            </p>
             <p className="text-sm font-bold text-foreground mt-0.5">
-              {machine.yearManufactured && machine.yearManufactured > 0 ? machine.yearManufactured : "Not specified"}
+              {translateStatus(currentStatus)}
             </p>
           </div>
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-4 shadow-sm flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+        <div className="bg-card rounded-xl border border-border p-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[11px] text-muted-foreground font-medium">
+              {t.machineDetail.platformStatus}
+            </p>
+            <p className="text-sm font-bold text-foreground mt-0.5">
+              {translateStatus(registrationStatus)}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-xl border border-border p-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <Calendar className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-[11px] text-muted-foreground font-medium">
+              {t.machineDetail.manufacturedYear}
+            </p>
+            <p className="text-sm font-bold text-foreground mt-0.5">
+              {machine.yearManufactured && machine.yearManufactured > 0
+                ? machine.yearManufactured
+                : t.machineDetail.notSpecified}
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-card rounded-xl border border-border p-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
             <MapPin className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] text-muted-foreground font-medium">Assigned Location</p>
+            <p className="text-[11px] text-muted-foreground font-medium">
+              {t.machineDetail.assignedLocation}
+            </p>
             <p className="text-sm font-bold text-foreground mt-0.5">
-              {machine.activeLocation != null ? `Zone #${machine.activeLocation}` : "Default Yard"}
+              {machine.activeLocation != null
+                ? `${t.machineDetail.zone} #${machine.activeLocation}`
+                : t.machineDetail.defaultYard}
             </p>
           </div>
         </div>
@@ -437,45 +493,46 @@ export const MachineDetailPage: React.FC = () => {
         {/* Left Column: Equipment Profile & Technical Specs */}
         <div className="space-y-6">
           {/* Model Card */}
-          <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-4">
+          <div className="bg-card rounded-xl border border-border p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-primary" />
-                <span>Equipment Model</span>
+                <span>{t.machineDetail.equipmentModel}</span>
               </h3>
               {machineModel?.id && (
                 <span className="text-[10px] font-mono font-bold bg-muted px-2 py-0.5 rounded text-muted-foreground">
-                  Model #{machineModel.id}
+                  #{machineModel.id}
                 </span>
               )}
             </div>
 
             {/* Model & Unit Photo Preview */}
             <div className="space-y-2.5">
-              <div className="aspect-[4/3] w-full rounded-xl bg-muted/30 border border-border flex items-center justify-center p-3 overflow-hidden relative group">
+              <div className="aspect-[4/3] w-full rounded-lg bg-muted/30 border border-border flex items-center justify-center p-3 overflow-hidden relative group">
                 {displayImageSrc ? (
                   <img
                     src={displayImageSrc}
                     alt={machineModel?.name || machine.license}
-                    className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200 drop-shadow-md"
+                    className="max-h-full max-w-full object-contain"
                   />
                 ) : (
                   <div className="flex flex-col items-center justify-center text-muted-foreground/60 gap-1.5">
                     <ImageOff className="w-10 h-10 stroke-[1.5]" />
-                    <span className="text-xs font-medium">No Image Available</span>
+                    <span className="text-xs font-medium">
+                      {t.common.noImageAvailable}
+                    </span>
                   </div>
                 )}
 
-                {/* Badges on image */}
                 <div className="absolute top-2.5 left-2.5">
                   {uploadedImageSrc ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 backdrop-blur-sm">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                       <Camera className="w-3 h-3" />
-                      <span>Unit Photo</span>
+                      <span>{t.machineDetail.unitPhoto}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-muted/80 text-muted-foreground border border-border backdrop-blur-sm">
-                      <span>Model Stock Image</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-muted text-muted-foreground border border-border">
+                      <span>{t.machineDetail.modelStockImage}</span>
                     </span>
                   )}
                 </div>
@@ -484,8 +541,8 @@ export const MachineDetailPage: React.FC = () => {
                   <button
                     onClick={handleDeleteImage}
                     disabled={deleteImageMutation.isPending}
-                    className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white shadow-sm backdrop-blur-sm transition-colors disabled:opacity-50"
-                    title="Delete uploaded photo"
+                    className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white transition-colors disabled:opacity-50"
+                    title={t.common.delete}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -506,10 +563,16 @@ export const MachineDetailPage: React.FC = () => {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadImageMutation.isPending}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50 shadow-sm"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
                 >
                   <Upload className="w-3.5 h-3.5 text-primary" />
-                  <span>{uploadImageMutation.isPending ? "Uploading..." : uploadedImageSrc ? "Replace Photo" : "Upload Machine Photo"}</span>
+                  <span>
+                    {uploadImageMutation.isPending
+                      ? t.machineDetail.uploading
+                      : uploadedImageSrc
+                      ? t.machineDetail.replacePhoto
+                      : t.machineDetail.uploadPhoto}
+                  </span>
                 </button>
               </div>
             </div>
@@ -518,7 +581,8 @@ export const MachineDetailPage: React.FC = () => {
             <div className="space-y-3 pt-1">
               <div>
                 <h4 className="text-sm font-bold text-foreground">
-                  {machineModel?.name || "Equipment Model"}
+                  {machineModel?.name?.split("|")[0]?.trim() ||
+                    t.machineDetail.equipmentModel}
                 </h4>
                 {machineModel?.description && (
                   <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
@@ -530,27 +594,41 @@ export const MachineDetailPage: React.FC = () => {
               <div className="divide-y divide-border/60 text-xs">
                 {classification?.name && (
                   <div className="py-2 flex items-center justify-between">
-                    <span className="text-muted-foreground">Category</span>
-                    <span className="font-bold text-foreground">{classification.name}</span>
+                    <span className="text-muted-foreground">
+                      {t.machineDetail.category}
+                    </span>
+                    <span className="font-bold text-foreground">
+                      {classification.name}
+                    </span>
                   </div>
                 )}
                 {subClass?.name && (
                   <div className="py-2 flex items-center justify-between">
-                    <span className="text-muted-foreground">Sub-Classification</span>
-                    <span className="font-semibold text-foreground">{subClass.name}</span>
+                    <span className="text-muted-foreground">
+                      {t.machineDetail.subClassification}
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {subClass.name.split("|")[0].trim()}
+                    </span>
                   </div>
                 )}
                 {classification?.isoName && (
                   <div className="py-2 flex items-center justify-between">
-                    <span className="text-muted-foreground">ISO Designation</span>
-                    <span className="font-semibold text-foreground">{classification.isoName}</span>
+                    <span className="text-muted-foreground">
+                      {t.machineDetail.isoDesignation}
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {classification.isoName}
+                    </span>
                   </div>
                 )}
               </div>
 
               {classification?.description && (
-                <div className="p-3 rounded-xl bg-muted/40 border border-border/60 text-[11px] text-muted-foreground leading-relaxed">
-                  <p className="font-semibold text-foreground mb-0.5">Application:</p>
+                <div className="p-3 rounded-lg bg-muted/40 border border-border/60 text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="font-semibold text-foreground mb-0.5">
+                    {t.machineDetail.application}
+                  </p>
                   {classification.description}
                 </div>
               )}
@@ -559,52 +637,58 @@ export const MachineDetailPage: React.FC = () => {
 
           {/* Technical Specifications */}
           {machineModel && (
-            <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-3">
+            <div className="bg-card rounded-xl border border-border p-5 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-primary" />
-                <span>Technical Specifications</span>
+                <span>{t.machineDetail.techSpecs}</span>
               </h3>
 
               <div className="grid grid-cols-2 gap-2.5 pt-1">
                 {machineModel.fuelType && (
-                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                       <Fuel className="w-3 h-3" />
-                      <span>Fuel Type</span>
+                      <span>{t.machineDetail.fuelType}</span>
                     </div>
-                    <p className="text-xs font-bold text-foreground mt-1">{machineModel.fuelType}</p>
+                    <p className="text-xs font-bold text-foreground mt-1">
+                      {machineModel.fuelType}
+                    </p>
                   </div>
                 )}
 
                 {machineModel.horsePower !== undefined && (
-                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                       <Zap className="w-3 h-3" />
-                      <span>Horsepower</span>
+                      <span>{t.machineDetail.horsepower}</span>
                     </div>
                     <p className="text-xs font-bold text-foreground mt-1">
-                      {machineModel.horsePower > 0 ? `${machineModel.horsePower} HP` : "N/A"}
+                      {machineModel.horsePower > 0
+                        ? `${machineModel.horsePower} HP`
+                        : "N/A"}
                     </p>
                   </div>
                 )}
 
                 {machineModel.speedInKmh !== undefined && (
-                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                       <Gauge className="w-3 h-3" />
-                      <span>Max Speed</span>
+                      <span>{t.machineDetail.maxSpeed}</span>
                     </div>
                     <p className="text-xs font-bold text-foreground mt-1">
-                      {machineModel.speedInKmh > 0 ? `${machineModel.speedInKmh} km/h` : "N/A"}
+                      {machineModel.speedInKmh > 0
+                        ? `${machineModel.speedInKmh} km/h`
+                        : "N/A"}
                     </p>
                   </div>
                 )}
 
                 {machineModel.fuelConsumptionHourly !== undefined && (
-                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                       <Fuel className="w-3 h-3" />
-                      <span>Fuel / Hour</span>
+                      <span>{t.machineDetail.fuelPerHour}</span>
                     </div>
                     <p className="text-xs font-bold text-foreground mt-1">
                       {machineModel.fuelConsumptionHourly > 0
@@ -615,22 +699,26 @@ export const MachineDetailPage: React.FC = () => {
                 )}
 
                 {machineModel.weight !== undefined && (
-                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                       <Weight className="w-3 h-3" />
-                      <span>Weight</span>
+                      <span>{t.machineDetail.weight}</span>
                     </div>
                     <p className="text-xs font-bold text-foreground mt-1">
-                      {machineModel.weight > 0 ? `${machineModel.weight} kg` : "N/A"}
+                      {machineModel.weight > 0
+                        ? `${machineModel.weight} kg`
+                        : "N/A"}
                     </p>
                   </div>
                 )}
 
-                {(machineModel.lengthInMeter || machineModel.widthInMeter || machineModel.heightInMeter) ? (
-                  <div className="p-2.5 rounded-xl bg-muted/30 border border-border/60">
+                {machineModel.lengthInMeter ||
+                machineModel.widthInMeter ||
+                machineModel.heightInMeter ? (
+                  <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60">
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium">
                       <Maximize2 className="w-3 h-3" />
-                      <span>Dimensions (L×W×H)</span>
+                      <span>{t.machineDetail.dimensions}</span>
                     </div>
                     <p className="text-xs font-bold text-foreground mt-1">
                       {`${machineModel.lengthInMeter || 0}×${machineModel.widthInMeter || 0}×${machineModel.heightInMeter || 0}m`}
@@ -645,12 +733,14 @@ export const MachineDetailPage: React.FC = () => {
         {/* Right Column: Editable Properties, Owner Info & Notes */}
         <div className="lg:col-span-2 space-y-6">
           {/* Editable Properties Grid */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
+          <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <div>
-                <h3 className="text-sm font-bold text-foreground">Machine Properties & Identification</h3>
+                <h3 className="text-sm font-bold text-foreground">
+                  {t.machineDetail.propertiesTitle}
+                </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Directly editable fields synced in real-time with the central fleet registry.
+                  {t.machineDetail.propertiesDesc}
                 </p>
               </div>
             </div>
@@ -674,46 +764,55 @@ export const MachineDetailPage: React.FC = () => {
                           {prop.type === "select" ? (
                             <select
                               value={propertyNewValue}
-                              onChange={(e) => setPropertyNewValue(e.target.value)}
-                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                              onChange={(e) =>
+                                setPropertyNewValue(e.target.value)
+                              }
+                              className="w-full px-3 py-1.5 text-xs rounded-lg border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
                               autoFocus
                             >
                               {(prop.options || []).map((opt) => (
                                 <option key={opt} value={opt}>
-                                  {formatTypeName(opt)}
+                                  {translateStatus(opt) || formatTypeName(opt)}
                                 </option>
                               ))}
                             </select>
                           ) : prop.type === "textarea" ? (
                             <textarea
                               value={propertyNewValue}
-                              onChange={(e) => setPropertyNewValue(e.target.value)}
+                              onChange={(e) =>
+                                setPropertyNewValue(e.target.value)
+                              }
                               rows={2}
-                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                              className="w-full px-3 py-1.5 text-xs rounded-lg border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
                               autoFocus
                             />
                           ) : (
                             <input
                               type={prop.type || "text"}
                               value={propertyNewValue}
-                              onChange={(e) => setPropertyNewValue(e.target.value)}
-                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
+                              onChange={(e) =>
+                                setPropertyNewValue(e.target.value)
+                              }
+                              className="w-full px-3 py-1.5 text-xs rounded-lg border border-primary bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary font-medium"
                               autoFocus
                             />
                           )}
 
                           <button
                             onClick={handleSaveProperty}
-                            disabled={updatePropertyMutation.isPending || updateStatusMutation.isPending}
-                            className="p-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 shrink-0"
-                            title="Save changes"
+                            disabled={
+                              updatePropertyMutation.isPending ||
+                              updateStatusMutation.isPending
+                            }
+                            className="p-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 shrink-0"
+                            title={t.common.save}
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => setEditingProperty(null)}
-                            className="p-2 rounded-xl bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                            title="Cancel"
+                            className="p-2 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                            title={t.common.cancel}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -723,20 +822,25 @@ export const MachineDetailPage: React.FC = () => {
                           <div className="font-semibold text-foreground font-mono">
                             {prop.key === "currentStatus" ? (
                               <StatusBadge status={String(prop.value)} />
-                            ) : prop.value != null && String(prop.value).trim() !== "" ? (
+                            ) : prop.value != null &&
+                              String(prop.value).trim() !== "" ? (
                               String(prop.value)
                             ) : (
-                              <span className="text-muted-foreground/60 italic font-sans">None</span>
+                              <span className="text-muted-foreground/60 italic font-sans">
+                                {t.common.none}
+                              </span>
                             )}
                           </div>
 
                           <button
-                            onClick={() => handleStartEditProperty(prop.key, prop.value)}
+                            onClick={() =>
+                              handleStartEditProperty(prop.key, prop.value)
+                            }
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-                            title="Edit this property"
+                            title={t.common.edit}
                           >
                             <Edit2 className="w-3 h-3" />
-                            <span>Edit</span>
+                            <span>{t.common.edit}</span>
                           </button>
                         </>
                       )}
@@ -749,40 +853,50 @@ export const MachineDetailPage: React.FC = () => {
 
           {/* Owner Account Registry Info */}
           {owner && (
-            <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-4">
+            <div className="bg-card rounded-xl border border-border p-6 space-y-4">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <User className="w-4 h-4 text-primary" />
-                <span>Registered Ownership Profile</span>
+                <span>{t.machineDetail.ownerProfile}</span>
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-1">
-                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/60 space-y-1">
                   <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
-                    <User className="w-3.5 h-3.5" /> Account Username
+                    <User className="w-3.5 h-3.5" />{" "}
+                    {t.machineDetail.accountUsername}
                   </span>
-                  <p className="font-bold text-foreground font-mono">{owner.username}</p>
+                  <p className="font-bold text-foreground font-mono">
+                    {owner.username}
+                  </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/60 space-y-1">
                   <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
-                    <Phone className="w-3.5 h-3.5" /> Contact Phone
+                    <Phone className="w-3.5 h-3.5" />{" "}
+                    {t.machineDetail.contactPhone}
                   </span>
-                  <p className="font-bold text-foreground font-mono">{owner.mobile}</p>
+                  <p className="font-bold text-foreground font-mono">
+                    {owner.mobile}
+                  </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/60 space-y-1">
                   <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
-                    <Building className="w-3.5 h-3.5" /> Operating Region
+                    <Building className="w-3.5 h-3.5" />{" "}
+                    {t.machineDetail.operatingRegion}
                   </span>
-                  <p className="font-bold text-foreground">{owner.region || "Addis Ababa"}</p>
+                  <p className="font-bold text-foreground">
+                    {owner.region || "Addis Ababa"}
+                  </p>
                 </div>
 
-                <div className="p-3 rounded-xl bg-muted/30 border border-border/60 space-y-1">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/60 space-y-1">
                   <span className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Owner Status
+                    <ShieldCheck className="w-3.5 h-3.5" />{" "}
+                    {t.machineDetail.ownerStatus}
                   </span>
                   <p className="font-bold text-emerald-600 dark:text-emerald-400">
-                    {owner.registrationStatus || "ACTIVE"}
+                    {translateStatus(owner.registrationStatus || "APPROVED")}
                   </p>
                 </div>
               </div>
@@ -790,15 +904,15 @@ export const MachineDetailPage: React.FC = () => {
           )}
 
           {/* Deployment Description & Notes Card */}
-          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm space-y-2">
+          <div className="bg-card rounded-xl border border-border p-6 space-y-2">
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
               <FileText className="w-4 h-4 text-muted-foreground" />
-              <span>Machine Deployment Notes</span>
+              <span>{t.machineDetail.deploymentNotes}</span>
             </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap bg-muted/20 p-4 rounded-xl border border-border/40">
+            <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap bg-muted/20 p-4 rounded-lg border border-border/40">
               {machine.description && machine.description.trim() !== ""
                 ? machine.description
-                : "No specific deployment notes recorded for this unit. Click 'Edit' above on the description property to add job site or maintenance notes."}
+                : t.machineDetail.noNotes}
             </p>
           </div>
         </div>

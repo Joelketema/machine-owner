@@ -7,18 +7,21 @@ import {
   FileCheck,
   Settings,
 } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export const MobileNav: React.FC = () => {
+  const { t } = useLanguage();
+
   const navItems = [
-    { label: "Dashboard", path: "/", icon: LayoutDashboard },
-    { label: "Machines", path: "/machines", icon: Truck },
-    { label: "Contracts", path: "/contracts", icon: FileText },
-    { label: "Quotes", path: "/quotations", icon: FileCheck },
-    { label: "Settings", path: "/settings", icon: Settings },
+    { label: t.nav.dashboard, path: "/", icon: LayoutDashboard },
+    { label: t.nav.machines, path: "/machines", icon: Truck },
+    { label: t.nav.contracts, path: "/contracts", icon: FileText },
+    { label: t.nav.quotesShort, path: "/quotations", icon: FileCheck },
+    { label: t.nav.settingsShort, path: "/settings", icon: Settings },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-around py-1.5 px-2 safe-area-bottom md:hidden shadow-lg">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border flex items-center justify-around py-1.5 px-2 safe-area-bottom md:hidden">
       {navItems.map((item) => {
         const Icon = item.icon;
         return (

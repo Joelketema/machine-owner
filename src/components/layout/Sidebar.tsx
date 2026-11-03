@@ -12,6 +12,7 @@ import {
   FileCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 
 interface SidebarProps {
@@ -31,6 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsCollapsed,
 }) => {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const { data: account } = useGetMyAccountDetail();
   const navigate = useNavigate();
 
@@ -38,7 +40,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     account?.businessName?.trim() ||
     account?.username?.trim() ||
     user?.name?.trim() ||
-    "Machine Owner";
+    t.brand.role;
 
   const displaySubtitle =
     (account?.username ? `@${account.username}` : "") ||
@@ -48,28 +50,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const menuItems: MenuItem[] = [
     {
-      label: "Dashboard",
+      label: t.nav.dashboard,
       path: "/",
       icon: LayoutDashboard,
       exact: true,
     },
     {
-      label: "Machines",
+      label: t.nav.machines,
       path: "/machines",
       icon: Truck,
     },
     {
-      label: "Contracts",
+      label: t.nav.contracts,
       path: "/contracts",
       icon: FileText,
     },
     {
-      label: "Quotations",
+      label: t.nav.quotations,
       path: "/quotations",
       icon: FileCheck,
     },
     {
-      label: "Account & Settings",
+      label: t.nav.settings,
       path: "/settings",
       icon: Settings,
     },
@@ -82,7 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`fixed top-0 left-0 z-30 h-screen transition-all duration-300 border-r border-border bg-card/95 backdrop-blur-md hidden md:flex flex-col justify-between ${
+      className={`fixed top-0 left-0 z-30 h-screen transition-all duration-300 border-r border-border bg-card hidden md:flex flex-col justify-between ${
         isCollapsed ? "w-20" : "w-64"
       }`}
     >
@@ -93,17 +95,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="w-10 h-10 rounded-xl bg-muted/60 border border-border flex items-center justify-center p-1.5 flex-shrink-0">
               <img
                 src="/logo.png"
-                alt="ZMachine"
+                alt={t.brand.name}
                 className="w-full h-full object-contain"
               />
             </div>
             {!isCollapsed && (
               <div className="truncate">
                 <span className="text-[10px] font-semibold text-primary uppercase tracking-wider flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-amber-500" /> Machine Owner
+                  <ShieldCheck className="w-3 h-3 text-amber-500" /> {t.brand.role}
                 </span>
                 <p className="text-sm font-black text-foreground truncate tracking-tight">
-                  ZMachine
+                  {t.brand.name}
                 </p>
               </div>
             )}
@@ -134,7 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                     isActive
-                      ? "bg-primary text-white shadow-sm font-bold"
+                      ? "bg-primary text-white font-bold"
                       : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                   } ${isCollapsed ? "justify-center px-2" : ""}`
                 }
@@ -176,7 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={handleLogout}
               className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-              title="Sign out of owner portal"
+              title={t.brand.signOut}
             >
               <LogOut className="w-4 h-4" />
             </button>

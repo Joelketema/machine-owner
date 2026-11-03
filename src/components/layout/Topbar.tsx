@@ -1,7 +1,8 @@
 import React from "react";
-import { Menu, Search, Bell, ExternalLink } from "lucide-react";
+import { Menu, Search, Bell, ExternalLink, Globe } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 
 interface TopbarProps {
@@ -14,13 +15,14 @@ export const Topbar: React.FC<TopbarProps> = ({
   isSidebarCollapsed,
 }) => {
   const { user } = useAuth();
+  const { lang, setLang, t } = useLanguage();
   const { data: account } = useGetMyAccountDetail();
 
   const displayName =
     account?.businessName?.trim() ||
     account?.username?.trim() ||
     user?.name?.trim() ||
-    "Machine Owner";
+    t.brand.role;
 
   return (
     <header
@@ -44,14 +46,45 @@ export const Topbar: React.FC<TopbarProps> = ({
           <input
             type="text"
             id="global-admin-search"
-            placeholder="Search machines, contracts, owners..."
+            placeholder={t.nav.searchPlaceholder}
             className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-muted/60 border border-border focus:border-primary focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary transition-all text-foreground placeholder:text-muted-foreground"
           />
         </div>
       </div>
 
       {/* Right Actions */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* Language Switcher EN | አማ */}
+        <div
+          className="inline-flex items-center rounded-xl border border-border bg-muted/40 p-0.5 text-xs font-bold"
+          role="group"
+          aria-label="Language switcher"
+        >
+          <Globe className="w-3.5 h-3.5 text-muted-foreground ml-2 mr-1 hidden sm:inline-block" />
+          <button
+            type="button"
+            onClick={() => setLang("en")}
+            className={`px-2.5 py-1 rounded-lg transition-colors ${
+              lang === "en"
+                ? "bg-primary text-white"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang("am")}
+            className={`px-2.5 py-1 rounded-lg transition-colors ${
+              lang === "am"
+                ? "bg-primary text-white"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            አማ
+          </button>
+        </div>
+
         {/* View Client Marketplace */}
         <a
           href="http://localhost:5173"
@@ -61,7 +94,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           title="Open customer marketplace"
         >
           <ExternalLink className="w-3.5 h-3.5" />
-          <span>Client App</span>
+          <span>{t.brand.clientApp}</span>
         </a>
 
         {/* Theme Toggle */}
@@ -71,11 +104,10 @@ export const Topbar: React.FC<TopbarProps> = ({
         <div className="relative">
           <button
             id="notifications-button"
-            className="p-2.5 rounded-xl border border-border bg-card/60 hover:bg-muted text-muted-foreground hover:text-foreground shadow-sm relative transition-colors"
-            title="Recent administrative alerts"
+            className="p-2.5 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground relative transition-colors"
+            title="Notifications"
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
           </button>
         </div>
 
@@ -87,7 +119,7 @@ export const Topbar: React.FC<TopbarProps> = ({
             </div>
             <span
               className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-card"
-              title="Active & Connected"
+              title={t.brand.active}
             />
           </div>
           <div className="hidden sm:block text-left">
@@ -95,7 +127,7 @@ export const Topbar: React.FC<TopbarProps> = ({
               {displayName}
             </p>
             <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold leading-tight">
-              Active
+              {t.brand.active}
             </p>
           </div>
         </div>
