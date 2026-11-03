@@ -1,5 +1,5 @@
 import React from "react";
-import { Menu, Search, Bell, ExternalLink, Globe } from "lucide-react";
+import { Menu, Search, Bell, Globe } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -86,16 +86,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         </div>
 
         {/* View Client Marketplace */}
-        <a
-          href="http://localhost:5173"
-          target="_blank"
-          rel="noreferrer"
-          className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted border border-border transition-colors"
-          title="Open customer marketplace"
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-          <span>{t.brand.clientApp}</span>
-        </a>
+      
 
         {/* Theme Toggle */}
         <ThemeToggle />
