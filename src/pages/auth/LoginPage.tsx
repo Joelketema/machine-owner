@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { loginSchema, LoginFormData } from "@/schemas";
 import { useLoginMutation } from "@/services/api/mutations/useAuthMutations";
 import { User, ArrowRight, Loader2 } from "lucide-react";
@@ -12,6 +13,7 @@ import { extractErrorMessage } from "@/utils/errors";
 
 export const LoginPage: React.FC = () => {
   const { setPreAuth } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const {
@@ -34,7 +36,6 @@ export const LoginPage: React.FC = () => {
         password: "",
       });
 
-      // Extract preliminary JWT token
       let jwtToken = "";
       if (typeof resData === "string") {
         jwtToken = resData.trim();
@@ -51,18 +52,19 @@ export const LoginPage: React.FC = () => {
 
       if (jwtToken) {
         setPreAuth(jwtToken, data.username.trim());
-        toast.success("Security code sent. Please enter the OTP to continue.");
+        toast.success(t.auth.login.otpSentToast);
         navigate("/login/otp");
       } else {
         const errorMsg =
-          typeof resData === "object" && ((resData as any)?.message || (resData as any)?.error)
+          typeof resData === "object" &&
+          ((resData as any)?.message || (resData as any)?.error)
             ? (resData as any).message || (resData as any).error
-            : "No authorization token received from the server.";
+            : t.auth.login.noTokenError;
         toast.error(errorMsg);
       }
     } catch (err: any) {
       console.error("Login mutation error:", err);
-      const msg = extractErrorMessage(err, "Invalid username. Please try again.");
+      const msg = extractErrorMessage(err, t.auth.login.invalidUsernameError);
       toast.error(msg);
     }
   };
@@ -70,10 +72,7 @@ export const LoginPage: React.FC = () => {
   const isLoading = loginMutation.isPending;
 
   return (
-    <AuthLayout
-      title="Machine Owner Sign In"
-      subtitle="Enter your registered username to receive a security OTP."
-    >
+    <AuthLayout title={t.auth.login.title} subtitle={t.auth.login.subtitle}>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Username Field */}
         <div className="space-y-1.5">
@@ -81,7 +80,7 @@ export const LoginPage: React.FC = () => {
             htmlFor="owner-username"
             className="text-xs font-bold text-foreground uppercase tracking-wider"
           >
-            Username
+            {t.auth.login.usernameLabel}
           </label>
           <div className="relative">
             <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -90,8 +89,8 @@ export const LoginPage: React.FC = () => {
               type="text"
               autoFocus
               {...register("username")}
-              placeholder="Enter your username"
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-muted/50 border border-border text-foreground text-sm focus:border-primary focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground/60"
+              placeholder={t.auth.login.usernamePlaceholder}
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-muted/50 border border-border text-foreground text-sm focus:border-primary focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground/60"
             />
           </div>
           {errors.username && (
@@ -106,16 +105,16 @@ export const LoginPage: React.FC = () => {
           type="submit"
           id="login-submit-btn"
           disabled={isLoading}
-          className="w-full mt-2 py-3 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60"
+          className="w-full mt-2 py-2.5 px-4 rounded-lg bg-primary hover:bg-primary/90 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
         >
           {isLoading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Verifying username...</span>
+              <span>{t.auth.login.verifying}</span>
             </>
           ) : (
             <>
-              <span>Send Security OTP</span>
+              <span>{t.auth.login.submitBtn}</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}
@@ -123,12 +122,12 @@ export const LoginPage: React.FC = () => {
 
         <div className="text-center pt-2 border-t border-border mt-4">
           <p className="text-xs text-muted-foreground">
-            New equipment owner?{" "}
+            {t.auth.login.newOwnerPrompt}{" "}
             <Link
               to="/register"
               className="font-bold text-primary hover:underline transition-colors"
             >
-              Register here
+              {t.auth.login.registerLink}
             </Link>
           </p>
         </div>

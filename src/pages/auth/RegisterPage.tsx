@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AuthLayout } from "@/components/layout/AuthLayout";
+import { useLanguage } from "@/context/LanguageContext";
 import { ownerRegisterSchema, OwnerRegisterFormData } from "@/schemas";
 import { OwnerRegisterPayload } from "@/types/account";
 import { useOwnerRegisterMutation } from "@/services/api/mutations/useAuthMutations";
@@ -25,6 +26,7 @@ import { extractErrorMessage } from "@/utils/errors";
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const { data: serverSectors = [] } = useGetBusinessSectors();
   const { data: serverOrgTypes = [] } = useGetOrganizationTypes();
@@ -94,11 +96,11 @@ export const RegisterPage: React.FC = () => {
       };
 
       await registerMutation.mutateAsync(payload);
-      toast.success("Account registered successfully! Please confirm your mobile number.");
+      toast.success(t.auth.register.successToast);
       navigate(`/confirm-mobile?mobile=${encodeURIComponent(payload.mobile)}`);
     } catch (err: any) {
       console.error("Owner registration error:", err);
-      const msg = extractErrorMessage(err, "Failed to register owner account. Please check your details.");
+      const msg = extractErrorMessage(err, t.auth.register.errorToast);
       toast.error(msg);
     }
   };
@@ -107,49 +109,55 @@ export const RegisterPage: React.FC = () => {
 
   return (
     <AuthLayout
-      title="Register"
-      subtitle=""
+      title={t.auth.register.title}
+      subtitle={t.auth.register.subtitle}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Section 1: Required Account Credentials */}
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2 pb-1 border-b border-border">
             <User className="w-3.5 h-3.5 text-primary" />
-            <span>Account Credentials (Required)</span>
+            <span>{t.auth.register.credentialsSection}</span>
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">
-                Username <span className="text-destructive">*</span>
+                {t.auth.register.usernameLabel}{" "}
+                <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"
                 autoFocus
                 {...register("username")}
-                placeholder="e.g. ethio_heavy"
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                placeholder={t.auth.register.usernamePlaceholder}
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
               {errors.username && (
-                <p className="text-[11px] text-destructive">{errors.username.message}</p>
+                <p className="text-[11px] text-destructive">
+                  {errors.username.message}
+                </p>
               )}
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">
-                Mobile Number <span className="text-destructive">*</span>
+                {t.auth.register.mobileLabel}{" "}
+                <span className="text-destructive">*</span>
               </label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                 <input
                   type="text"
                   {...register("mobile")}
-                  placeholder="0911223344"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                  placeholder={t.auth.register.mobilePlaceholder}
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
                 />
               </div>
               {errors.mobile && (
-                <p className="text-[11px] text-destructive">{errors.mobile.message}</p>
+                <p className="text-[11px] text-destructive">
+                  {errors.mobile.message}
+                </p>
               )}
             </div>
           </div>
@@ -160,48 +168,52 @@ export const RegisterPage: React.FC = () => {
           <div className="flex items-center justify-between pb-1 border-b border-border">
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
               <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Business Details</span>
+              <span>{t.auth.register.businessSection}</span>
             </h3>
-            <span className="text-[10px] text-muted-foreground font-medium">Optional</span>
+            <span className="text-[10px] text-muted-foreground font-medium">
+              {t.auth.register.optionalBadge}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1 sm:col-span-2">
               <label className="text-xs font-medium text-foreground">
-                Company / Business Name
+                {t.auth.register.businessNameLabel}
               </label>
               <input
                 type="text"
                 {...register("businessName")}
-                placeholder="e.g. Abyssinia Earthworks & Plant Hire PLC"
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                placeholder={t.auth.register.businessNamePlaceholder}
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
             </div>
 
-
-
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">
-                Business Type
+                {t.auth.register.businessTypeLabel}
               </label>
               <select
                 {...register("businessType")}
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               >
-                <option value="Sole">Sole Proprietorship</option>
-                <option value="PLC">Private Limited Company (PLC)</option>
-                <option value="SC">Share Company (SC)</option>
-                <option value="Partnership">Partnership</option>
+                <option value="Sole">
+                  {t.auth.register.soleProprietorship}
+                </option>
+                <option value="PLC">{t.auth.register.plc}</option>
+                <option value="SC">{t.auth.register.shareCompany}</option>
+                <option value="Partnership">
+                  {t.auth.register.partnership}
+                </option>
               </select>
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">
-                Industry Sector
+                {t.auth.register.industrySectorLabel}
               </label>
               <select
                 {...register("businessSector")}
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               >
                 {businessSectors.map((sector) => (
                   <option key={sector} value={sector}>
@@ -211,13 +223,13 @@ export const RegisterPage: React.FC = () => {
               </select>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 sm:col-span-2">
               <label className="text-xs font-medium text-foreground">
-                Organization Type
+                {t.auth.register.organizationTypeLabel}
               </label>
               <select
                 {...register("organizationType")}
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               >
                 {organizationTypes.map((org) => (
                   <option key={org} value={org}>
@@ -234,19 +246,21 @@ export const RegisterPage: React.FC = () => {
           <div className="flex items-center justify-between pb-1 border-b border-border">
             <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
               <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Location Details</span>
+              <span>{t.auth.register.locationSection}</span>
             </h3>
-            <span className="text-[10px] text-muted-foreground font-medium">Optional</span>
+            <span className="text-[10px] text-muted-foreground font-medium">
+              {t.auth.register.optionalBadge}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">
-                Region
+                {t.auth.register.regionLabel}
               </label>
               <select
                 {...register("region")}
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               >
                 {ETHIOPIAN_REGIONS.map((r) => (
                   <option key={r.value} value={r.value}>
@@ -258,33 +272,37 @@ export const RegisterPage: React.FC = () => {
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-foreground">
-                City / Town
+                {t.auth.register.cityLabel}
               </label>
               <input
                 type="text"
                 {...register("city")}
-                placeholder="e.g. Addis Ababa"
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                placeholder={t.auth.register.cityPlaceholder}
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">Woreda / Subcity</label>
+              <label className="text-xs font-medium text-foreground">
+                {t.auth.register.woredaLabel}
+              </label>
               <input
                 type="text"
                 {...register("woreda")}
-                placeholder="e.g. Bole Subcity, Woreda 03"
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                placeholder={t.auth.register.woredaPlaceholder}
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-foreground">Street / Depot Address</label>
+              <label className="text-xs font-medium text-foreground">
+                {t.auth.register.addressLabel}
+              </label>
               <input
                 type="text"
                 {...register("address")}
-                placeholder="e.g. Ring Road, Near Heavy Depot"
-                className="w-full px-3 py-2 rounded-xl bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
+                placeholder={t.auth.register.addressPlaceholder}
+                className="w-full px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs focus:bg-card focus:border-primary focus:outline-none"
               />
             </div>
           </div>
@@ -295,16 +313,16 @@ export const RegisterPage: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary/90 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Registering owner account...</span>
+                <span>{t.auth.register.registering}</span>
               </>
             ) : (
               <>
-                <span>Complete Registration</span>
+                <span>{t.auth.register.submitBtn}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -314,12 +332,12 @@ export const RegisterPage: React.FC = () => {
         {/* Link to Login */}
         <div className="text-center pt-2">
           <p className="text-xs text-muted-foreground">
-            Already have an equipment owner account?{" "}
+            {t.auth.register.alreadyHaveAccount}{" "}
             <Link
               to="/login"
               className="font-bold text-primary hover:underline transition-colors"
             >
-              Sign In here
+              {t.auth.register.signInLink}
             </Link>
           </p>
         </div>

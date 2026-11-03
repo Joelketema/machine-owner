@@ -4,21 +4,31 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { PRE_AUTH_TOKEN_KEY, TEMP_EMAIL_KEY } from "@/const";
 import { otpSchema, OtpFormData } from "@/schemas";
 import { useOtpMutation } from "@/services/api/mutations/useAuthMutations";
-import { KeyRound, ArrowRight, ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
+import {
+  KeyRound,
+  ArrowRight,
+  ArrowLeft,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { extractErrorMessage } from "@/utils/errors";
 
 export const OtpPage: React.FC = () => {
   const { preAuthJwtToken, tempEmail, login } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const activePreAuth =
     preAuthJwtToken || sessionStorage.getItem(PRE_AUTH_TOKEN_KEY) || "";
-  const displayEmail =
-    tempEmail || sessionStorage.getItem(TEMP_EMAIL_KEY) || "your email address";
+  const displayAccount =
+    tempEmail ||
+    sessionStorage.getItem(TEMP_EMAIL_KEY) ||
+    t.auth.otp.accountFallback;
 
   const {
     register,
@@ -35,10 +45,10 @@ export const OtpPage: React.FC = () => {
 
   useEffect(() => {
     if (!activePreAuth) {
-      toast.error("Please enter your email and password first.");
+      toast.error(t.auth.otp.enterUsernameFirstToast);
       navigate("/login");
     }
-  }, [activePreAuth, navigate]);
+  }, [activePreAuth, navigate, t.auth.otp.enterUsernameFirstToast]);
 
   const onSubmit = async (data: OtpFormData) => {
     try {
@@ -69,26 +79,27 @@ export const OtpPage: React.FC = () => {
       if (finalToken) {
         if (!user) {
           user = {
-            name: "Machine Owner",
-            email: displayEmail,
-            role: "admin",
+            name: displayAccount,
+            email: displayAccount,
+            role: "admin" as const,
             avatar: "/logo.png",
           };
         }
 
         login(finalToken, user);
-        toast.success("Authentication successful! Welcome to ZMachine.");
+        toast.success(t.auth.otp.successToast);
         navigate("/");
       } else {
         const errorMsg =
-          typeof resData === "object" && ((resData as any)?.message || (resData as any)?.error)
+          typeof resData === "object" &&
+          ((resData as any)?.message || (resData as any)?.error)
             ? (resData as any).message || (resData as any).error
-            : "Invalid or expired OTP code.";
+            : t.auth.otp.invalidOtpError;
         toast.error(errorMsg);
       }
     } catch (err: any) {
       console.error("OTP verification error:", err);
-      const msg = extractErrorMessage(err, "Invalid verification code. Please try again.");
+      const msg = extractErrorMessage(err, t.auth.otp.invalidOtpError);
       toast.error(msg);
     }
   };
@@ -97,13 +108,13 @@ export const OtpPage: React.FC = () => {
 
   return (
     <AuthLayout
-      title="Security Verification Code"
-      subtitle={`Enter the verification code generated for account "${displayEmail}".`}
+      title={t.auth.otp.title}
+      subtitle={t.auth.otp.subtitle.replace("{account}", displayAccount)}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
+        <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-amber-500 flex-shrink-0" />
-          <span>Two-factor machine owner authentication required.</span>
+          <span>{t.auth.otp.bannerText}</span>
         </div>
 
         {/* OTP Input */}
@@ -112,7 +123,7 @@ export const OtpPage: React.FC = () => {
             htmlFor="otp-code-input"
             className="text-xs font-bold text-foreground uppercase tracking-wider"
           >
-            Verification Code (OTP)
+            {t.auth.otp.otpLabel}
           </label>
           <div className="relative">
             <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -121,9 +132,9 @@ export const OtpPage: React.FC = () => {
               type="text"
               maxLength={8}
               {...register("otp")}
-              placeholder="Enter 6-digit code"
+              placeholder={t.auth.otp.otpPlaceholder}
               autoFocus
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-muted/50 border border-border text-foreground text-center font-mono text-xl tracking-[0.25em] font-bold focus:border-primary focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground/40 placeholder:tracking-normal placeholder:font-sans placeholder:text-sm"
+              className="w-full pl-10 pr-4 py-3 rounded-lg bg-muted/50 border border-border text-foreground text-center font-mono text-xl tracking-[0.25em] font-bold focus:border-primary focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground/40 placeholder:tracking-normal placeholder:font-sans placeholder:text-sm"
             />
           </div>
           {errors.otp && (
@@ -138,16 +149,16 @@ export const OtpPage: React.FC = () => {
           type="submit"
           id="confirm-otp-submit-btn"
           disabled={isLoading}
-          className="w-full py-3 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60"
+          className="w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary/90 text-white font-bold text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
         >
           {isLoading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Verifying code...</span>
+              <span>{t.auth.otp.verifying}</span>
             </>
           ) : (
             <>
-              <span>Authorize & Enter Portal</span>
+              <span>{t.auth.otp.submitBtn}</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}
@@ -160,7 +171,7 @@ export const OtpPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Sign In</span>
+            <span>{t.auth.otp.returnToSignIn}</span>
           </Link>
         </div>
       </form>
