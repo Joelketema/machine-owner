@@ -259,6 +259,33 @@ const translations = {
         otpSentToast: "Security code sent. Please enter the OTP to continue.",
         noTokenError: "No authorization token received from the server.",
         invalidUsernameError: "Invalid username. Please try again.",
+        showcase: {
+          headline: "Turn Your Machines Into Stronger Business Assets",
+          subheadline:
+            "Find more rental opportunities, manage your business with confidence, and make every machine work harder.",
+          opportunityTitle: "Your machines should work — not wait.",
+          opportunityBody:
+            "Idle equipment can mean missed revenue. Fetann helps machine owners connect their equipment to rental demand and manage opportunities in one digital platform.",
+          benefits: [
+            {
+              title: "Reach more customers",
+              desc: "Make your machines visible to people and organizations looking for equipment.",
+            },
+            {
+              title: "Reduce idle periods",
+              desc: "Create more chances to match available machines with real project needs.",
+            },
+            {
+              title: "Build a stronger pipeline",
+              desc: "Receive enquiries and manage rental opportunities through a clearer process.",
+            },
+            {
+              title: "Grow with insight",
+              desc: "Use activity reports and analytics to understand performance and plan ahead.",
+            },
+          ],
+          tagline: "Smarter leasing. Stronger projects.",
+        },
       },
       register: {
         title: "Owner Registration",
@@ -586,6 +613,33 @@ const translations = {
         otpSentToast: "የማረጋገጫ ኮድ ተልኳል። እባክዎ ለመቀጠል የደረሰዎትን OTP ያስገቡ።",
         noTokenError: "ከሰርቨር ምንም የማረጋገጫ ቶክን አልተገኘም።",
         invalidUsernameError: "የተጠቃሚ ስም ትክክል አይደለም። እባክዎ እንደገና ይሞክሩ።",
+        showcase: {
+          headline: "ማሽኖችዎን ወደ ጠንካራ የንግድ ሀብት ይቀይሩ",
+          subheadline:
+            "ተጨማሪ የኪራይ ዕድሎችን ያግኙ፣ ንግድዎን በልበ ሙሉነት ያስተዳድሩ፣ እያንዳንዱ ማሽንዎም የበለጠ እንዲሠራ ያድርጉ።",
+          opportunityTitle: "ማሽኖችዎ መሥራት አለባቸው — መጠበቅ አይደለም።",
+          opportunityBody:
+            "ያልተጠቀሙበት ማሽን ማለት ያመለጠ የገቢ ዕድል ሊሆን ይችላል። ፈታን ማሽኖችዎን ከኪራይ ፍላጎት ጋር እንዲገናኙ እና የንግድ እንቅስቃሴዎን በአንድ ዲጂታል መድረክ እንዲያስተዳድሩ ይረዳል።",
+          benefits: [
+            {
+              title: "ተጨማሪ ደንበኞችን ያግኙ",
+              desc: "ማሽኖችዎን መሣሪያ ለሚፈልጉ ግለሰቦችና ድርጅቶች ያቅርቡ።",
+            },
+            {
+              title: "የሥራ ፈት ጊዜን ይቀንሱ",
+              desc: "ያሉ ማሽኖችን ከእውነተኛ የፕሮጀክት ፍላጎት ጋር የማገናኘት ዕድል ይፍጠሩ።",
+            },
+            {
+              title: "የንግድ ዕድሎችን ያሳድጉ",
+              desc: "ጥያቄዎችን ተቀብለው የኪራይ ዕድሎችን በተደራጀ ሂደት ያስተዳድሩ።",
+            },
+            {
+              title: "በመረጃ ያድጉ",
+              desc: "ሪፖርቶችና ትንታኔዎችን ተጠቅመው አፈጻጸምን ይረዱ።",
+            },
+          ],
+          tagline: "ብልጥ ኪራይ። ጠንካራ ፕሮጀክቶች።",
+        },
       },
       register: {
         title: "የማሽን ባለቤት ምዝገባ",

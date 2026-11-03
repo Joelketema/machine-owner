@@ -7,19 +7,21 @@ interface AuthLayoutProps {
   children: React.ReactNode;
   title: string;
   subtitle: string;
+  leftPanel?: React.ReactNode;
 }
 
 export const AuthLayout: React.FC<AuthLayoutProps> = ({
   children,
   title,
   subtitle,
+  leftPanel,
 }) => {
   const { lang, setLang, t } = useLanguage();
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col justify-center items-center p-4 sm:p-6 font-sans relative">
       {/* Language switcher & Theme toggle top-right */}
-      <div className="absolute top-5 right-5 flex items-center gap-2">
+      <div className="absolute top-5 right-5 flex items-center gap-2 z-10">
         <div
           className="inline-flex items-center rounded-xl border border-border bg-card p-0.5 text-xs font-bold"
           role="group"
@@ -53,34 +55,78 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         <ThemeToggle />
       </div>
 
-      <div className="w-full max-w-md mx-auto space-y-6 pt-8 sm:pt-0">
-        {/* Brand header */}
-        <div className="flex flex-col items-center text-center space-y-2">
-          <div className="w-12 h-12 rounded-xl bg-card border border-border flex items-center justify-center p-2.5">
-            <img
-              src="/logo.png"
-              alt={t.brand.name}
-              className="w-full h-full object-contain"
-            />
+      <div
+        className={`w-full ${
+          leftPanel ? "max-w-5xl" : "max-w-md"
+        } mx-auto space-y-6 pt-12 sm:pt-0`}
+      >
+        {/* Brand header (shown above card when single column, or on mobile) */}
+        {!leftPanel && (
+          <div className="flex flex-col items-center text-center space-y-2">
+            <div className="w-12 h-12 rounded-xl bg-card border border-border flex items-center justify-center p-2.5">
+              <img
+                src="/logo.png"
+                alt={t.brand.name}
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <p className="text-sm font-bold text-foreground tracking-tight">
+              {t.brand.name}
+            </p>
           </div>
-          <p className="text-sm font-bold text-foreground tracking-tight">
-            {t.brand.name}
-          </p>
-        </div>
+        )}
 
         {/* Card */}
-        <div className="rounded-xl border border-border bg-card p-6 sm:p-8 space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground tracking-tight">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="text-xs text-muted-foreground">{subtitle}</p>
-            )}
-          </div>
+        {leftPanel ? (
+          <div className="rounded-2xl border border-border bg-card overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            {/* Left Side: Benefits / Presentation Showcase */}
+            <div className="lg:col-span-7 bg-[#0b3b70] text-white p-6 sm:p-8 lg:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
+              {leftPanel}
+            </div>
 
-          {children}
-        </div>
+            {/* Right Side: Form */}
+            <div className="lg:col-span-5 p-6 sm:p-8 lg:p-10 flex flex-col justify-center space-y-6 bg-card">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-muted/60 border border-border flex items-center justify-center p-2 shrink-0">
+                  <img
+                    src="/logo.png"
+                    alt={t.brand.name}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    {t.brand.name}
+                  </p>
+                  <h2 className="text-lg font-bold text-foreground tracking-tight">
+                    {title}
+                  </h2>
+                </div>
+              </div>
+
+              {subtitle && (
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {subtitle}
+                </p>
+              )}
+
+              {children}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-border bg-card p-6 sm:p-8 space-y-5">
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold text-foreground tracking-tight">
+                {title}
+              </h2>
+              {subtitle && (
+                <p className="text-xs text-muted-foreground">{subtitle}</p>
+              )}
+            </div>
+
+            {children}
+          </div>
+        )}
 
         {/* Footer */}
         <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">

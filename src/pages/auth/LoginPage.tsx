@@ -70,9 +70,71 @@ export const LoginPage: React.FC = () => {
   };
 
   const isLoading = loginMutation.isPending;
+  const showcase = t.auth.login.showcase;
+
+  const leftShowcasePanel = (
+    <div className="space-y-6">
+      {/* Main Headline from Presentation Page 1 */}
+      <div className="space-y-2.5">
+        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-snug">
+          {showcase.headline}
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+          {showcase.subheadline}
+        </p>
+      </div>
+
+      {/* Opportunity Section from Presentation Page 2 */}
+      <div className="pt-4 border-t border-white/15 space-y-2">
+        <h3 className="text-sm sm:text-base font-bold text-[#f3b53f]">
+          {showcase.opportunityTitle}
+        </h3>
+        <p className="text-xs text-slate-200 leading-relaxed">
+          {showcase.opportunityBody}
+        </p>
+      </div>
+
+      {/* 4 Benefits Grid from Presentation Page 2 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        {showcase.benefits.map((item, idx) => (
+          <div
+            key={idx}
+            className="rounded-xl bg-white/10 border border-white/15 p-3.5 space-y-1"
+          >
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-[#f3b53f] text-slate-950 text-[11px] font-black flex items-center justify-center shrink-0">
+                {idx + 1}
+              </span>
+              <h4 className="text-xs font-bold text-white">{item.title}</h4>
+            </div>
+            <p className="text-[11px] text-slate-200 leading-relaxed pl-7">
+              {item.desc}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer Brand Note from Presentation */}
+      <div className="pt-3 border-t border-white/15 flex items-center justify-between text-xs">
+        <div>
+          <p className="font-black text-[#f3b53f] uppercase tracking-wider">
+            {t.brand.name}
+          </p>
+          <p className="text-[11px] text-slate-300 mt-0.5">{showcase.tagline}</p>
+        </div>
+        <span className="text-[11px] font-semibold text-slate-300">
+          machines.fetann.com
+        </span>
+      </div>
+    </div>
+  );
 
   return (
-    <AuthLayout title={t.auth.login.title} subtitle={t.auth.login.subtitle}>
+    <AuthLayout
+      title={t.auth.login.title}
+      subtitle={t.auth.login.subtitle}
+      leftPanel={leftShowcasePanel}
+    >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {/* Username Field */}
         <div className="space-y-1.5">
