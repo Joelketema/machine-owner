@@ -1,435 +1,382 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { PageHeader } from "@/components/common/PageHeader";
-import { StatCard } from "@/components/common/StatCard";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { adminService } from "@/services/admin/adminService";
-import { Machine, RentalRequest, DashboardStats } from "@/types";
+import { EmptyState } from "@/components/common/EmptyState";
+import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
+import { useAuth } from "@/context/AuthContext";
+import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
+import {
+  useGetMachineList,
+  useGetMachineImage,
+} from "@/services/api/queries/useMachineQueries";
+import { Machine } from "@/types/machine";
+import { formatTypeName } from "@/utils/formatters";
+import { getModelImageUrl } from "@/utils/modelImage";
 import {
   Truck,
-  CheckCircle2,
-  FileText,
-  DollarSign,
-  Users,
-  ShieldAlert,
-  ArrowUpRight,
+  Plus,
   RefreshCw,
-  XCircle,
-  Clock,
-  Sparkles,
+  Building2,
+  ShieldCheck,
+  ShieldAlert,
+  Calendar,
+  MapPin,
+  Eye,
+  ArrowRight,
+  ImageOff,
+  Settings,
 } from "lucide-react";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
-import { toast } from "sonner";
 
-import { initialMockDB } from "@/mocks/db";
+function renderOperatingStatusBadge(status?: string | null) {
+  const s = (status || "").toUpperCase();
+  switch (s) {
+    case "AVAILABLE":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          Available
+        </span>
+      );
+    case "RENTED":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+          Rented
+        </span>
+      );
+    case "MAINTENANCE":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          Maintenance
+        </span>
+      );
+    case "UNAVAILABLE":
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+          Unavailable
+        </span>
+      );
+    default:
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-muted-foreground border border-border">
+          {formatTypeName(s || "Unknown")}
+        </span>
+      );
+  }
+}
 
-import {
-  useGetDashboardStats,
-  useGetMachines,
-  useGetRentals,
-} from "@/services/api/queries/useAdminQueries";
-import {
-  useUpdateMachineStatusMutation,
-  useUpdateRentalStatusMutation,
-} from "@/services/api/mutations/useAdminMutations";
+const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) => {
+  const { data: machineImage } = useGetMachineImage(m.id);
+
+  const uploadedImageSrc = machineImage?.content
+    ? machineImage.content.startsWith("data:")
+      ? machineImage.content
+      : `data:image/jpeg;base64,${machineImage.content}`
+    : null;
+
+  const modelImageUrl = getModelImageUrl(m.machineModel?.slug);
+  const displayImageSrc =
+    uploadedImageSrc || m.image || (m as any).imageUrl || modelImageUrl;
+  const isApproved = m.registrationStatus === "APPROVED";
+
+  return (
+    <div className="rounded-xl border border-border bg-card overflow-hidden flex flex-col justify-between">
+      <div>
+        <div className="relative w-full h-40 bg-muted/30 border-b border-border flex items-center justify-center p-3 overflow-hidden">
+          {displayImageSrc ? (
+            <img
+              src={displayImageSrc}
+              alt={m.machineModel?.name || m.license || "Machine"}
+              className="max-h-full max-w-full object-contain"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
+              <ImageOff className="w-7 h-7 stroke-[1.5]" />
+              <span className="text-[11px] font-medium">No Image</span>
+            </div>
+          )}
+
+          <div className="absolute top-2.5 left-2.5">
+            {renderOperatingStatusBadge(m.currentStatus)}
+          </div>
+
+          <div className="absolute top-2.5 right-2.5">
+            {isApproved ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <ShieldCheck className="w-3 h-3" />
+                <span>Verified</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                <ShieldAlert className="w-3 h-3" />
+                <span>Pending</span>
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="p-4 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-mono font-bold text-sm text-foreground">
+                {m.license || `Unit #${m.id}`}
+              </h3>
+              <p className="text-xs font-medium text-muted-foreground mt-0.5 truncate max-w-[220px]">
+                {m.machineModel?.name || "Heavy Equipment Unit"}
+              </p>
+            </div>
+            <span className="text-[10px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md border border-border">
+              #{m.id}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 text-xs text-muted-foreground pt-2 border-t border-border/60">
+            <div className="flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>{m.yearManufactured || "N/A"}</span>
+            </div>
+            <span>•</span>
+            <div className="flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Location #{m.activeLocation || 0}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="p-4 pt-0">
+        <Link
+          to={`/machines/${m.id}`}
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-muted/40 hover:bg-muted text-foreground transition-colors"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          <span>View Machine Details</span>
+        </Link>
+      </div>
+    </div>
+  );
+};
 
 export const DashboardPage: React.FC = () => {
-  const { data: statsData, isLoading: isLoadingStats, refetch: refetchStats } = useGetDashboardStats();
-  const { data: machinesData, isLoading: isLoadingMachines, refetch: refetchMachines } = useGetMachines();
-  const { data: rentalsData, isLoading: isLoadingRentals, refetch: refetchRentals } = useGetRentals();
+  const { user } = useAuth();
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  const updateMachineMutation = useUpdateMachineStatusMutation();
-  const updateRentalMutation = useUpdateRentalStatusMutation();
+  const {
+    data: account,
+    isLoading: isLoadingAccount,
+    refetch: refetchAccount,
+    isRefetching: isRefetchingAccount,
+  } = useGetMyAccountDetail();
 
-  const isLoading = isLoadingStats || isLoadingMachines || isLoadingRentals;
+  const {
+    data: machines = [],
+    isLoading: isLoadingMachines,
+    refetch: refetchMachines,
+    isRefetching: isRefetchingMachines,
+  } = useGetMachineList();
 
-  const stats = statsData || {
-    totalMachines: 48,
-    pendingMachineApprovals: 5,
-    activeRentals: 19,
-    pendingRentalApprovals: 7,
-    totalRevenue: 2840500,
-    revenueChangeMonth: 18.4,
-    totalAccounts: 142,
-    systemStatus: "operational",
-  };
-
-  const safeMachines = Array.isArray(machinesData) && machinesData.length > 0
-    ? machinesData
-    : initialMockDB.machines;
-
-  const safeRentals = Array.isArray(rentalsData) && rentalsData.length > 0
-    ? rentalsData
-    : initialMockDB.rentals;
-
-  const handleApproveMachine = async (id: number | string, title?: string) => {
-    try {
-      await updateMachineMutation.mutateAsync({ id: String(id), status: "approved" });
-      toast.success(`Machine "${title || "Unit"}" approved for marketplace listing.`);
-    } catch {
-      toast.error("Failed to approve machine listing.");
-    }
-  };
-
-  const handleRejectMachine = async (id: number | string, title?: string) => {
-    try {
-      await updateMachineMutation.mutateAsync({ id: String(id), status: "rejected" });
-      toast.success(`Machine "${title || "Unit"}" audit rejected.`);
-    } catch {
-      toast.error("Failed to reject machine listing.");
-    }
-  };
-
-  const loadData = () => {
-    refetchStats();
+  const handleRefresh = () => {
+    refetchAccount();
     refetchMachines();
-    refetchRentals();
   };
 
-  const handleApproveRental = async (id: string) => {
-    try {
-      await updateRentalMutation.mutateAsync({ id, status: "active" });
-      toast.success(`Rental contract ${id} approved and marked active.`);
-    } catch {
-      toast.error("Failed to approve rental.");
-    }
-  };
+  const isRefreshing = isRefetchingAccount || isRefetchingMachines;
 
-  const pendingMachines = safeMachines.filter((m) => m && m.status === "pending");
-  const pendingRentals = safeRentals.filter((r) => r && r.status === "pending");
+  const ownerDisplayName =
+    account?.businessName?.trim() ||
+    account?.username?.trim() ||
+    user?.name?.trim() ||
+    "Machine Owner";
 
-  // Chart data for revenue and rental activity
-  const revenueChartData = [
-    { month: "May", revenue: 1450000, rentals: 12 },
-    { month: "Jun", revenue: 1820000, rentals: 16 },
-    { month: "Jul", revenue: 1980000, rentals: 18 },
-    { month: "Aug", revenue: 2240000, rentals: 22 },
-    { month: "Sep", revenue: 2510000, rentals: 25 },
-    { month: "Oct", revenue: 2840500, rentals: 31 },
-  ];
+  const isAccountVerified =
+    account?.registrationStatus === "APPROVED" ||
+    (account as any)?.registrationStatus === "VERIFIED";
 
-  if (isLoading) {
-    return <LoadingSpinner message="Fetching live dashboard metrics..." />;
+  const totalMachines = machines.length;
+  const availableMachines = machines.filter(
+    (m) => m?.currentStatus?.toUpperCase() === "AVAILABLE"
+  ).length;
+  const rentedMachines = machines.filter(
+    (m) => m?.currentStatus?.toUpperCase() === "RENTED"
+  ).length;
+  const pendingApprovalMachines = machines.filter(
+    (m) => m?.registrationStatus !== "APPROVED"
+  ).length;
+
+  if (isLoadingAccount && isLoadingMachines) {
+    return <LoadingSpinner message="Loading your dashboard..." />;
   }
 
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
-      <PageHeader
-        title="Operations Dashboard"
-        description="Real-time oversight of machinery listings, ongoing rental contracts, and platform revenue."
-        badge={
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Live Marketplace
-          </span>
-        }
-        actions={
-          <button
-            onClick={loadData}
-            id="refresh-dashboard-btn"
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border border-border bg-card hover:bg-muted text-foreground shadow-sm transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh Feed</span>
-          </button>
-        }
-      />
-
-      {/* KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <StatCard
-          title="Total Machines"
-          value={stats?.totalMachines ?? 48}
-          change={12.5}
-          icon={Truck}
-          variant="primary"
-        />
-        <StatCard
-          title="Pending Listing Reviews"
-          value={pendingMachines.length}
-          change={-5.0}
-          changeLabel="from last week"
-          icon={Clock}
-          variant="amber"
-        />
-        <StatCard
-          title="Active Rental Contracts"
-          value={safeRentals.filter((r) => r.status === "active").length}
-          change={8.2}
-          icon={FileText}
-          variant="default"
-        />
-        <StatCard
-          title="Platform Volume (ETB)"
-          value={`${((stats?.totalRevenue ?? 2840500) / 1000000).toFixed(2)}M`}
-          change={stats?.revenueChangeMonth ?? 18.4}
-          icon={DollarSign}
-          variant="emerald"
-        />
-      </div>
-
-      {/* Analytics Chart & Quick Status Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Revenue & Rental Progression Chart */}
-        <div className="lg:col-span-8 rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      {/* Welcome Banner */}
+      <div className="rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-base shrink-0">
+              {ownerDisplayName ? (
+                ownerDisplayName.charAt(0).toUpperCase()
+              ) : (
+                <Building2 className="w-5 h-5" />
+              )}
+            </div>
             <div>
-              <h2 className="text-base font-bold text-foreground">
-                Revenue & Rental Deployment Trends
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Monthly gross transaction volume (ETB) and machinery contract activity
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
+                  Welcome, {ownerDisplayName}
+                </h1>
+                {account && (
+                  isAccountVerified ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                      <ShieldCheck className="w-3 h-3" />
+                      <span>Verified Owner</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                      <ShieldAlert className="w-3 h-3" />
+                      <span>Pending Verification</span>
+                    </span>
+                  )
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {account?.username ? `@${account.username}` : ""}
+                {account?.username && (account?.region || account?.city) ? " • " : ""}
+                {account?.region || account?.city
+                  ? [account.city, account.region].filter(Boolean).join(", ")
+                  : "Manage your registered machinery fleet and equipment status."}
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                Revenue
-              </span>
-              <span className="flex items-center gap-1.5 text-amber-500">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                Rentals
-              </span>
-            </div>
           </div>
 
-          <div className="h-72 w-full pt-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueChartData}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                <XAxis
-                  dataKey="month"
-                  stroke="currentColor"
-                  className="text-xs text-muted-foreground"
-                />
-                <YAxis
-                  stroke="currentColor"
-                  className="text-xs text-muted-foreground"
-                  tickFormatter={(val) => `${(val / 1000000).toFixed(1)}M`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    borderColor: "hsl(var(--border))",
-                    borderRadius: "0.75rem",
-                    fontSize: "0.75rem",
-                  }}
-                  formatter={(value: any, name: any) =>
-                    name === "revenue"
-                      ? [`${Number(value).toLocaleString()} ETB`, "Revenue"]
-                      : [value, "Rentals"]
-                  }
-                />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#4f46e5"
-                  strokeWidth={2}
-                  fill="#4f46e5"
-                  fillOpacity={0.08}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+              />
+              <span>Refresh</span>
+            </button>
+
+            <Link
+              to="/settings"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors"
+            >
+              <Settings className="w-3.5 h-3.5" />
+              <span>Account Settings</span>
+            </Link>
+
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Register Machine</span>
+            </button>
           </div>
         </div>
 
-        {/* Category Distribution Card */}
-        <div className="lg:col-span-4 rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
+        {/* Live Fleet Summary Strip (Derived strictly from /machine/list) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-border/60">
+          <div className="p-3 rounded-lg bg-muted/30 border border-border">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Registered Machines
+            </span>
+            <p className="text-xl font-bold text-foreground mt-0.5">
+              {totalMachines}
+            </p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/30 border border-border">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Available
+            </span>
+            <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              {availableMachines}
+            </p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/30 border border-border">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Currently Rented
+            </span>
+            <p className="text-xl font-bold text-sky-600 dark:text-sky-400 mt-0.5">
+              {rentedMachines}
+            </p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/30 border border-border">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Pending Approval
+            </span>
+            <p className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+              {pendingApprovalMachines}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Owner's Machines Section */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
             <h2 className="text-base font-bold text-foreground">
-              Category Distribution
+              Your Machinery Fleet
             </h2>
             <p className="text-xs text-muted-foreground">
-              Dominant machinery classes active on ZMachine
+              {totalMachines === 0
+                ? "No machinery units registered yet."
+                : `Showing ${Math.min(machines.length, 6)} of ${totalMachines} registered ${
+                    totalMachines === 1 ? "machine" : "machines"
+                  }`}
             </p>
-
-            <div className="space-y-3 pt-2">
-              {[
-                { label: "Excavators & Diggers", count: 18, pct: 37, color: "bg-indigo-600" },
-                { label: "Crawler Bulldozers", count: 11, pct: 23, color: "bg-amber-500" },
-                { label: "Mobile Cranes & Lifts", count: 8, pct: 17, color: "bg-emerald-500" },
-                { label: "Wheel Loaders", count: 6, pct: 13, color: "bg-sky-500" },
-                { label: "Asphalt Pavers & Rollers", count: 5, pct: 10, color: "bg-purple-500" },
-              ].map((cat, idx) => (
-                <div key={idx} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="text-foreground">{cat.label}</span>
-                    <span className="text-muted-foreground">
-                      {cat.count} units ({cat.pct}%)
-                    </span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className={`h-full ${cat.color} rounded-full`}
-                      style={{ width: `${cat.pct}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-muted/40 border border-border/80 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="font-bold text-foreground">System Engine</span>
-            </div>
-            <span className="text-muted-foreground font-medium">99.98% Uptime</span>
+          <div className="flex items-center gap-2">
+            {totalMachines > 0 && (
+              <Link
+                to="/machines"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors"
+              >
+                <span>View All Machines</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
           </div>
         </div>
+
+        {isLoadingMachines ? (
+          <LoadingSpinner message="Loading your machines..." />
+        ) : machines.length === 0 ? (
+          <EmptyState
+            icon={Truck}
+            title="No machines registered yet"
+            description="Register your first heavy equipment unit to list it on the marketplace and manage its availability."
+            action={
+              <button
+                onClick={() => setIsCreateModalOpen(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Register Machine</span>
+              </button>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {machines.slice(0, 6).map((m) => (
+              <DashboardMachineCard key={m.id} machine={m} />
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Two-Column Queues: Pending Machines & Pending Rentals */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pending Machine Approvals */}
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-foreground">
-                Pending Equipment Registrations
-              </h2>
-              {pendingMachines.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                  {pendingMachines.length}
-                </span>
-              )}
-            </div>
-            <Link
-              to="/machines"
-              className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1"
-            >
-              <span>View All</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {pendingMachines.length === 0 ? (
-            <div className="py-12 text-center text-xs text-muted-foreground">
-              All submitted heavy machines have been audited. No pending reviews.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {pendingMachines.slice(0, 3).map((machine) => (
-                <div
-                  key={machine.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-muted/40 border border-border/60 hover:border-border transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    {machine.image ? (
-                      <img
-                        src={machine.image}
-                        alt={machine.title || machine.license || "Machine"}
-                        className="w-12 h-12 rounded-lg object-contain bg-card border border-border/60 p-1"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-border/60">
-                        <Truck className="w-6 h-6" />
-                      </div>
-                    )}
-                    <div>
-                      <h3 className="text-xs font-bold text-foreground truncate max-w-xs">
-                        {machine.title || machine.license || `Machine #${machine.id}`}
-                      </h3>
-                      <p className="text-[11px] text-muted-foreground">
-                        {machine.ownerName || machine.owner?.businessName || "Owner"}
-                        {machine.dailyRate ? ` • ${machine.dailyRate.toLocaleString()} ETB/day` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-end sm:self-center">
-                    <button
-                      onClick={() => handleApproveMachine(machine.id, machine.title)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Approve</span>
-                    </button>
-                    <button
-                      onClick={() => handleRejectMachine(machine.id, machine.title)}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
-                      title="Reject listing"
-                    >
-                      <XCircle className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Pending Rental Contracts */}
-        <div className="rounded-2xl border border-border bg-card p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-foreground">
-                Pending Rental Approvals
-              </h2>
-              {pendingRentals.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                  {pendingRentals.length}
-                </span>
-              )}
-            </div>
-            <Link
-              to="/rentals"
-              className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1"
-            >
-              <span>View All</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {pendingRentals.length === 0 ? (
-            <div className="py-12 text-center text-xs text-muted-foreground">
-              No pending rental approval requests.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {pendingRentals.slice(0, 3).map((rental) => (
-                <div
-                  key={rental.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-muted/40 border border-border/60 hover:border-border transition-colors"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-primary">
-                        {rental.id}
-                      </span>
-                      <StatusBadge status={rental.status} size="sm" />
-                    </div>
-                    <h3 className="text-xs font-bold text-foreground truncate max-w-xs">
-                      {rental.machineTitle}
-                    </h3>
-                    <p className="text-[11px] text-muted-foreground">
-                      Renter: {rental.renterName} • {rental.totalAmount.toLocaleString()} ETB ({rental.totalDays}d)
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => handleApproveRental(rental.id)}
-                    className="self-end sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary hover:bg-primary/90 text-white shadow-sm transition-colors"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Authorize</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      {/* Register Machine Modal */}
+      <CreateMachineModal
+        isOpen={isCreateModalOpen}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          refetchMachines();
+        }}
+      />
     </div>
   );
 };

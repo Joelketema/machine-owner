@@ -12,6 +12,7 @@ import {
   FileCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -30,7 +31,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsCollapsed,
 }) => {
   const { user, logout } = useAuth();
+  const { data: account } = useGetMyAccountDetail();
   const navigate = useNavigate();
+
+  const displayName =
+    account?.businessName?.trim() ||
+    account?.username?.trim() ||
+    user?.name?.trim() ||
+    "Machine Owner";
+
+  const displaySubtitle =
+    (account?.username ? `@${account.username}` : "") ||
+    account?.mobile ||
+    user?.email ||
+    "";
 
   const menuItems: MenuItem[] = [
     {
@@ -142,17 +156,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }`}
         >
           <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs flex-shrink-0">
-            {user?.name ? user.name[0].toUpperCase() : "O"}
+            {displayName ? displayName[0].toUpperCase() : "O"}
           </div>
 
           {!isCollapsed && (
             <div className="flex-1 truncate">
               <p className="text-xs font-bold text-foreground truncate">
-                {user?.name || "Machine Owner"}
+                {displayName}
               </p>
-              <p className="text-[11px] text-muted-foreground truncate">
-                {user?.email || "owner@zmachine.et"}
-              </p>
+              {displaySubtitle && (
+                <p className="text-[11px] text-muted-foreground truncate">
+                  {displaySubtitle}
+                </p>
+              )}
             </div>
           )}
 
