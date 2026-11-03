@@ -9,7 +9,7 @@ export const createMachineSchema = z.object({
     .min(1950, "Year must be 1950 or later")
     .max(new Date().getFullYear() + 1, "Year cannot be in future"),
   description: z.string().optional(),
-  activeLocation: z.number().optional(),
+  activeLocation: z.number().nullable().optional(),
 });
 
 export type CreateMachineFormData = z.infer<typeof createMachineSchema>;

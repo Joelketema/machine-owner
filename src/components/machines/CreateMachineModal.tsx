@@ -7,9 +7,7 @@ import {
   useGetMachineModels,
   useGetManufacturers,
 } from "@/services/api/queries/useCatalogQueries";
-import { useGetMachineStatuses } from "@/services/api/queries/useMachineQueries";
 import { useLanguage } from "@/context/LanguageContext";
-import { formatTypeName } from "@/utils/formatters";
 import { X, Truck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { extractErrorMessage } from "@/utils/errors";
@@ -39,11 +37,10 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { t, translateStatus } = useLanguage();
+  const { t } = useLanguage();
   const createMutation = useCreateMachineMutation();
   const { data: models = [] } = useGetMachineModels();
   const { data: manufacturersList = [] } = useGetManufacturers();
-  const { data: machineStatuses = [] } = useGetMachineStatuses();
 
   const [selectedManufacturer, setSelectedManufacturer] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("");
@@ -63,7 +60,7 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
       currentStatus: "AVAILABLE",
       yearManufactured: new Date().getFullYear(),
       description: "",
-      activeLocation: 0,
+      activeLocation: null,
     },
   });
 
@@ -141,10 +138,10 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
       await createMutation.mutateAsync({
         license: data.license.trim(),
         modelId: Number(data.modelId),
-        currentStatus: data.currentStatus,
+        currentStatus: "AVAILABLE",
         yearManufactured: Number(data.yearManufactured),
         description: (data.description || "").trim(),
-        activeLocation: Number(data.activeLocation || 0),
+        activeLocation: null,
       });
       toast.success(t.createMachine.successToast);
       reset();
@@ -284,28 +281,8 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
               )}
             </div>
 
-            {/* Initial Operating Status */}
-            <div className="space-y-1">
-              <label className="font-semibold text-foreground">
-                {t.createMachine.statusLabel}
-              </label>
-              <select
-                {...register("currentStatus")}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                {(machineStatuses.length > 0
-                  ? machineStatuses
-                  : ["AVAILABLE", "RENTED", "MAINTENANCE", "UNAVAILABLE"]
-                ).map((st) => (
-                  <option key={st} value={st}>
-                    {translateStatus(st) || formatTypeName(st)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             {/* Year Manufactured */}
-            <div className="space-y-1">
+            <div className="space-y-1 sm:col-span-2">
               <label className="font-semibold text-foreground">
                 {t.createMachine.yearLabel}
               </label>
@@ -320,19 +297,6 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
                   {errors.yearManufactured.message}
                 </p>
               )}
-            </div>
-
-            {/* Active Location */}
-            <div className="space-y-1 sm:col-span-2">
-              <label className="font-semibold text-foreground">
-                {t.createMachine.locationLabel}
-              </label>
-              <input
-                {...register("activeLocation", { valueAsNumber: true })}
-                type="number"
-                placeholder="0"
-                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
-              />
             </div>
 
             {/* Description */}

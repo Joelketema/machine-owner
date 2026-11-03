@@ -40,7 +40,7 @@ export interface CreateMachinePayload {
   currentStatus: string;
   yearManufactured: number;
   description?: string;
-  activeLocation?: number;
+  activeLocation?: number | null;
 }
 
 export interface MachinePageRequest {
