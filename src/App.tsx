@@ -44,6 +44,11 @@ export const App: React.FC = () => {
           <Route path="/confirm-mobile" element={<ConfirmMobilePage />} />
         </Route>
 
+        {/* Direct SMS Link Confirmation Routes (accessible even if logged in) */}
+        <Route path="/smsConfirm/:mobile/:otp" element={<ConfirmMobilePage />} />
+        <Route path="/smsConfirm/:mobile" element={<ConfirmMobilePage />} />
+        <Route path="/confirm-mobile/:mobile/:otp" element={<ConfirmMobilePage />} />
+
         {/* Protected Admin Routes */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AdminLayout />}>

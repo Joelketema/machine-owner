@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, useNavigate, useSearchParams, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AuthLayout } from "@/components/layout/AuthLayout";
@@ -20,14 +20,22 @@ import { extractErrorMessage } from "@/utils/errors";
 
 export const ConfirmMobilePage: React.FC = () => {
   const [searchParams] = useSearchParams();
+  const { mobile: paramMobile, otp: paramOtp } = useParams<{
+    mobile?: string;
+    otp?: string;
+  }>();
   const navigate = useNavigate();
   const { t } = useLanguage();
+
   const initialMobile =
+    paramMobile ||
     searchParams.get("mobile") ||
     localStorage.getItem("zmachineOwner_tempMobile") ||
     "";
+  const initialOtp = paramOtp || searchParams.get("otp") || "";
 
   const [resendCooldown, setResendCooldown] = useState(0);
+  const autoSubmittedRef = useRef(false);
 
   const confirmMutation = useConfirmMobileMutation();
   const generateOtpMutation = useGenerateMobileOtpMutation();
@@ -36,16 +44,51 @@ export const ConfirmMobilePage: React.FC = () => {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<ConfirmMobileFormData>({
     resolver: zodResolver(confirmMobileSchema),
     defaultValues: {
       mobile: initialMobile,
-      otp: "",
+      otp: initialOtp,
     },
   });
 
   const currentMobile = watch("mobile") || initialMobile;
+
+  useEffect(() => {
+    if (paramMobile) {
+      setValue("mobile", paramMobile);
+    }
+    if (paramOtp) {
+      setValue("otp", paramOtp);
+    }
+  }, [paramMobile, paramOtp, setValue]);
+
+  useEffect(() => {
+    if (
+      !autoSubmittedRef.current &&
+      initialMobile.trim() &&
+      initialOtp.trim()
+    ) {
+      autoSubmittedRef.current = true;
+      confirmMutation
+        .mutateAsync({
+          mobile: initialMobile.trim(),
+          otp: initialOtp.trim(),
+        })
+        .then(() => {
+          localStorage.removeItem("zmachineOwner_tempMobile");
+          toast.success(t.auth.confirmMobile.successToast);
+          navigate("/login");
+        })
+        .catch((err: any) => {
+          console.error("Auto mobile confirm error:", err);
+          const msg = extractErrorMessage(err, t.auth.confirmMobile.errorToast);
+          toast.error(msg);
+        });
+    }
+  }, [initialMobile, initialOtp, confirmMutation, navigate, t]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;

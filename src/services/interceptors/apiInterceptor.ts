@@ -86,7 +86,7 @@ export const apiInterceptors = (
       config.headers["X-REQUEST-ID"] = requestId;
       config.headers["X-api-client-id"] = "2";
       config.headers["Accept-Language"] =
-        localStorage.getItem("appLang") || "en";
+        localStorage.getItem("appLang") || "am";
 
       if (withCredentials && token) {
         config.headers.Authorization = `Bearer ${token}`;

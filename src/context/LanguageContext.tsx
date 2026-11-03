@@ -734,7 +734,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [lang, setLangState] = useState<AppLanguage>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved === "am" ? "am" : "en";
+    return saved === "en" ? "en" : "am";
   });
 
   const setLang = (next: AppLanguage) => {
