@@ -213,8 +213,8 @@ export const initialMockDB: MockDB = {
     },
     {
       id: "ACC-05",
-      name: "ZMachine Master Admin",
-      email: "admin@zmachine.et",
+      name: "Fetann Machine Master Admin",
+      email: "admin@fetann.com",
       phone: "+251 90 000 0001",
       role: "admin",
       status: "active",

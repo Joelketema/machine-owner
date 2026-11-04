@@ -26,8 +26,8 @@ export function accountForToken(token: string | null) {
   if (!token) return null;
   return {
     id: "admin-1",
-    name: "ZMachine Fleet Admin",
-    email: "admin@zmachine.et",
+    name: "Fetann Machine Fleet Admin",
+    email: "admin@fetann.com",
     role: "admin",
   };
 }
@@ -37,7 +37,7 @@ export function handle(ctx: RequestContext) {
 
   // 1. Auth: POST public/user/login
   if (method === "POST" && path.includes("public/user/login") && !path.includes("otp")) {
-    const email = body?.email || "admin@zmachine.et";
+    const email = body?.email || "admin@fetann.com";
     return {
       preAuthJwtToken: `mock-preauth-token-${Date.now()}`,
       email,
@@ -54,10 +54,10 @@ export function handle(ctx: RequestContext) {
       status: 200,
       user: {
         id: "usr-admin-01",
-        name: "ZMachine Fleet Director",
-        email: "admin@zmachine.et",
+        name: "Fetann Machine Fleet Director",
+        email: "admin@fetann.com",
         role: "admin",
-        avatar: "/logo.png",
+        avatar: "/logo_mac.png",
       },
       message: "OTP authenticated successfully.",
     };
@@ -70,7 +70,7 @@ export function handle(ctx: RequestContext) {
       message: "Account created successfully. Please verify your email.",
       user: {
         name: body?.name || "New Admin",
-        email: body?.email || "newadmin@zmachine.et",
+        email: body?.email || "newadmin@fetann.com",
       },
     };
   }
@@ -154,8 +154,8 @@ export function handle(ctx: RequestContext) {
     return {
       body: {
         id: "usr-admin-01",
-        name: "ZMachine Fleet Director",
-        email: "admin@zmachine.et",
+        name: "Fetann Machine Fleet Director",
+        email: "admin@fetann.com",
         role: "admin",
       },
     };

@@ -82,7 +82,7 @@ export const OtpPage: React.FC = () => {
             name: displayAccount,
             email: displayAccount,
             role: "admin" as const,
-            avatar: "/logo.png",
+            avatar: "/logo_mac.png",
           };
         }
 

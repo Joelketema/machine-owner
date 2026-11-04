@@ -120,7 +120,7 @@ export const CreateStaffModal: React.FC<CreateStaffModalProps> = ({ isOpen, onCl
               <input
                 {...register("email")}
                 type="email"
-                placeholder="almaz@zmachine.et"
+                placeholder="almaz@fetann.com"
                 className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
               />
               {errors.email && (

@@ -54,9 +54,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         token: storedToken,
         user: parsedUser || {
           name: "Machine Owner",
-          email: "owner@zmachine.et",
+          email: "owner@fetann.com",
           role: "admin",
-          avatar: "/logo.png",
+          avatar: "/logo_mac.png",
         },
         isAuthenticated: true,
         isLoading: false,
@@ -86,9 +86,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
     const activeUser: User = user || {
       name: "Machine Owner",
-      email: state.tempEmail || "owner@zmachine.et",
+      email: state.tempEmail || "owner@fetann.com",
       role: "admin",
-      avatar: "/logo.png",
+      avatar: "/logo_mac.png",
     };
 
     localStorage.setItem(USER_KEY, JSON.stringify(activeUser));

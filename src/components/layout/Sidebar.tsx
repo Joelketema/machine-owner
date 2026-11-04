@@ -94,7 +94,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="w-10 h-10 rounded-xl bg-muted/60 border border-border flex items-center justify-center p-1.5 flex-shrink-0">
               <img
-                src="/logo.png"
+                src="/logo_mac.png"
                 alt={t.brand.name}
                 className="w-full h-full object-contain"
               />

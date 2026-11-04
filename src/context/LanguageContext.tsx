@@ -6,7 +6,7 @@ const translations = {
   en: {
     brand: {
       role: "Machine Owner",
-      name: "Fetan Machine",
+      name: "Fetann Machine",
       clientApp: "Client App",
       active: "Active",
       signOut: "Sign out",
@@ -77,9 +77,9 @@ const translations = {
       ourBenefits: "Our Benefits",
       whyFetanTitle: "Maximize your machinery's earning potential",
       whyFetanDesc:
-        "Learn how Fetan connects machine owners with verified projects, eliminates idle downtime, and guarantees clear digital contracts.",
+        "Learn how Fetann connects machine owners with verified projects, eliminates idle downtime, and guarantees clear digital contracts.",
       viewBenefits: "View Owner Benefits",
-      splashWelcomeBadge: "Welcome to Fetan Machine",
+      splashWelcomeBadge: "Welcome to Fetann Machine",
       splashDismiss: "Explore Dashboard",
       splashRegisterFirst: "Register First Machine",
     },
@@ -233,7 +233,7 @@ const translations = {
       commercialEntity: "Commercial Entity",
       operationalRegion: "Operational Region",
       attributesTitle: "Account Attributes & Operational Fields",
-      attributesDesc: "Live properties registered with the Fetan Machine network",
+      attributesDesc: "Live properties registered with the Fetann Machine network",
       propertiesCount: "{count} Properties",
       colField: "Field",
       colValue: "Value",
@@ -255,7 +255,7 @@ const translations = {
       savePassword: "Save Password",
     },
     auth: {
-      footerNote: "Fetan Machine — Equipment Owner Portal",
+      footerNote: "Fetann Machine — Equipment Owner Portal",
       login: {
         title: "Machine Owner Sign In",
         subtitle: "Enter your registered username to receive a security OTP.",
@@ -341,7 +341,7 @@ const translations = {
         submitBtn: "Authorize & Enter Portal",
         returnToSignIn: "Return to Sign In",
         enterUsernameFirstToast: "Please enter your username first.",
-        successToast: "Authentication successful! Welcome to Fetan Machine.",
+        successToast: "Authentication successful! Welcome to Fetann Machine.",
         invalidOtpError: "Invalid or expired OTP code.",
       },
       confirmMobile: {

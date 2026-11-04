@@ -253,7 +253,7 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
       case "admin":
         return {
           title: "Administrator Privileges & Staff",
-          description: "Internal ZMachine platform managers, auditors, and operations directors.",
+          description: "Internal Fetann Machine platform managers, auditors, and operations directors.",
           badge: `${filteredStaff.length} Staff`,
           badgeColor: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
         };

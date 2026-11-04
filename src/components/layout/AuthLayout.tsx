@@ -65,7 +65,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
           <div className="flex flex-col items-center text-center space-y-2">
             <div className="w-12 h-12 rounded-xl bg-card border border-border flex items-center justify-center p-2.5">
               <img
-                src="/logo.png"
+                src="/logo_mac.png"
                 alt={t.brand.name}
                 className="w-full h-full object-contain"
               />
@@ -89,7 +89,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-muted/60 border border-border flex items-center justify-center p-2 shrink-0">
                   <img
-                    src="/logo.png"
+                    src="/logo_mac.png"
                     alt={t.brand.name}
                     className="w-full h-full object-contain"
                   />
