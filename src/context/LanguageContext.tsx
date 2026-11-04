@@ -73,6 +73,15 @@ const translations = {
       emptyDesc:
         "Register your first heavy equipment unit to list it on the marketplace and manage its availability.",
       viewDetails: "View Machine Details",
+      whatMakesUsDifferent: "What Makes Us Different",
+      ourBenefits: "Our Benefits",
+      whyFetanTitle: "Maximize your machinery's earning potential",
+      whyFetanDesc:
+        "Learn how Fetan connects machine owners with verified projects, eliminates idle downtime, and guarantees clear digital contracts.",
+      viewBenefits: "View Owner Benefits",
+      splashWelcomeBadge: "Welcome to Fetan Machine",
+      splashDismiss: "Explore Dashboard",
+      splashRegisterFirst: "Register First Machine",
     },
     machines: {
       title: "My Machines",
@@ -430,6 +439,15 @@ const translations = {
       emptyDesc:
         "የመጀመሪያውን የኮንስትራክሽን ማሽን በመመዝገብ ለኪራይ ገበያ ያቅርቡ እና የሥራ ሁኔታውን ያስተዳድሩ።",
       viewDetails: "ዝርዝር ይመልከቱ",
+      whatMakesUsDifferent: "የእኛ ልዩ ጥቅሞች",
+      ourBenefits: "የባለቤቶች ጥቅሞች",
+      whyFetanTitle: "የማሽኖችዎን ገቢ የማመንጨት አቅም ያሳድጉ",
+      whyFetanDesc:
+        "ፈጣን ማሽን ባለቤቶችን ከተረጋገጡ ፕሮጀክቶች ጋር እንዴት እንደሚያገናኝ፣ የስራ ፈት ጊዜን እንዴት እንደሚቀንስ እና ክፍያን በግልጽ እንደሚያስተዳድር ይመልከቱ።",
+      viewBenefits: "ጥቅሞቹን ይመልከቱ",
+      splashWelcomeBadge: "እንኳን ወደ ፈጣን ማሽን በደህና መጡ",
+      splashDismiss: "ዳሽቦርድ እይ",
+      splashRegisterFirst: "የመጀመሪያ ማሽን ይመዝግቡ",
     },
     machines: {
       title: "የእኔ ማሽኖች",

@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
+import { BenefitsModal } from "@/components/dashboard/BenefitsModal";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
@@ -25,6 +26,7 @@ import {
   ArrowRight,
   ImageOff,
   Settings,
+  Sparkles,
 } from "lucide-react";
 
 const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) => {
@@ -144,6 +146,8 @@ export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isBenefitsModalOpen, setIsBenefitsModalOpen] = useState(false);
+  const [isSplashOpen, setIsSplashOpen] = useState(false);
 
   const {
     data: account,
@@ -158,6 +162,28 @@ export const DashboardPage: React.FC = () => {
     refetch: refetchMachines,
     isRefetching: isRefetchingMachines,
   } = useGetMachineList();
+
+  // Automatic splash dialog for first-time owners
+  useEffect(() => {
+    if (isLoadingAccount || isLoadingMachines) return;
+    try {
+      const hasSeenSplash = localStorage.getItem("fetan_owner_seen_splash");
+      if (!hasSeenSplash) {
+        setIsSplashOpen(true);
+      }
+    } catch (e) {
+      console.warn("Could not check splash status:", e);
+    }
+  }, [isLoadingAccount, isLoadingMachines]);
+
+  const handleCloseSplash = () => {
+    try {
+      localStorage.setItem("fetan_owner_seen_splash", "true");
+    } catch (e) {
+      console.warn("Could not save splash status:", e);
+    }
+    setIsSplashOpen(false);
+  };
 
   const handleRefresh = () => {
     refetchAccount();
@@ -212,12 +238,12 @@ export const DashboardPage: React.FC = () => {
                 {account &&
                   (isAccountVerified ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      <ShieldCheck className="w-3 h-3" />
+                      <ShieldCheck className="w-3.5 h-3.5" />
                       <span>{t.status.verifiedOwner}</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                      <ShieldAlert className="w-3 h-3" />
+                      <ShieldAlert className="w-3.5 h-3.5" />
                       <span>{t.status.pendingVerification}</span>
                     </span>
                   ))}
@@ -235,6 +261,16 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* What Makes Us Different / Benefits Button */}
+            <button
+              onClick={() => setIsBenefitsModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors shadow-sm"
+              title={t.dashboard.whatMakesUsDifferent}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#f3b53f]" />
+              <span>{t.dashboard.whatMakesUsDifferent}</span>
+            </button>
+
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
@@ -256,7 +292,7 @@ export const DashboardPage: React.FC = () => {
 
             <button
               onClick={() => setIsCreateModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t.dashboard.registerMachine}</span>
@@ -301,6 +337,32 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
+      {/* First-Time Owner Benefits Callout Banner (when 0 machines registered) */}
+      {totalMachines === 0 && (
+        <div className="p-4 sm:p-5 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5 text-[#f3b53f]" />
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-foreground">
+                {t.dashboard.whyFetanTitle}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl leading-relaxed">
+                {t.dashboard.whyFetanDesc}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setIsBenefitsModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-card border border-border hover:bg-muted text-foreground shrink-0 transition-colors shadow-sm"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#f3b53f]" />
+            <span>{t.dashboard.viewBenefits}</span>
+          </button>
+        </div>
+      )}
+
       {/* Owner's Machines Section */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -344,13 +406,22 @@ export const DashboardPage: React.FC = () => {
             title={t.dashboard.emptyTitle}
             description={t.dashboard.emptyDesc}
             action={
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t.dashboard.registerMachine}</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{t.dashboard.registerMachine}</span>
+                </button>
+                <button
+                  onClick={() => setIsBenefitsModalOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors shadow-sm"
+                >
+                  <Sparkles className="w-4 h-4 text-[#f3b53f]" />
+                  <span>{t.dashboard.whatMakesUsDifferent}</span>
+                </button>
+              </div>
             }
           />
         ) : (
@@ -368,6 +439,27 @@ export const DashboardPage: React.FC = () => {
         onClose={() => {
           setIsCreateModalOpen(false);
           refetchMachines();
+        }}
+      />
+
+      {/* Benefits & What Makes Us Different Modal / Splash */}
+      <BenefitsModal
+        isOpen={isBenefitsModalOpen || isSplashOpen}
+        isSplash={isSplashOpen}
+        onClose={() => {
+          if (isSplashOpen) {
+            handleCloseSplash();
+          } else {
+            setIsBenefitsModalOpen(false);
+          }
+        }}
+        onRegisterClick={() => {
+          if (isSplashOpen) {
+            handleCloseSplash();
+          } else {
+            setIsBenefitsModalOpen(false);
+          }
+          setIsCreateModalOpen(true);
         }}
       />
     </div>
