@@ -1,23 +1,33 @@
 import { apiClient } from "@/services/api/apiClient";
 
+export const SUPPORT_CATEGORIES = [
+  "General",
+  "Technical",
+  "Account",
+  "Machine",
+  "Payment",
+  "Other",
+] as const;
+
+export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
+
 export interface SendSupportMessagePayload {
-  subject: string;
   message: string;
+  category: string;
 }
 
 export const supportService = {
-  // POST /support/message/send (application/x-www-form-urlencoded)
+  // POST /support/message/send (application/json)
   sendMessage: async (payload: SendSupportMessagePayload): Promise<any> => {
-    const body = new URLSearchParams();
-    body.append("subject", payload.subject.trim());
-    body.append("message", payload.message.trim());
-
-    const response = await apiClient<string, any>(
+    const response = await apiClient<SendSupportMessagePayload, any>(
       {
         method: "POST",
         url: "support/message/send",
-        data: body.toString(),
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        data: {
+          message: payload.message.trim(),
+          category: payload.category,
+        },
+        headers: { "Content-Type": "application/json" },
       },
       true
     );

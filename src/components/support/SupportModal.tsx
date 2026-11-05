@@ -4,6 +4,7 @@ import { X, LifeBuoy, Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSendSupportMessageMutation } from "@/services/api/mutations/useSupportMutations";
+import { SUPPORT_CATEGORIES } from "@/services/support/supportService";
 import { extractErrorMessage } from "@/utils/errors";
 
 interface SupportModalProps {
@@ -14,14 +15,14 @@ interface SupportModalProps {
 export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose }) => {
   const { t } = useLanguage();
   const s = t.support;
-  const [subject, setSubject] = useState("");
+  const [category, setCategory] = useState<string>(SUPPORT_CATEGORIES[0]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const mutation = useSendSupportMessageMutation();
 
   useEffect(() => {
     if (!isOpen) {
-      setSubject("");
+      setCategory(SUPPORT_CATEGORIES[0]);
       setMessage("");
       setError(null);
       mutation.reset();
@@ -44,11 +45,11 @@ export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose }) =
     }
     setError(null);
     mutation.mutate(
-      { subject, message },
+      { category, message },
       {
         onSuccess: () => {
           toast.success(s.success);
-          setSubject("");
+          setCategory(SUPPORT_CATEGORIES[0]);
           setMessage("");
           onClose();
         },
@@ -89,19 +90,22 @@ export const SupportModal: React.FC<SupportModalProps> = ({ isOpen, onClose }) =
           {/* Body */}
           <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="support-subject" className="text-xs font-semibold text-foreground">
-                {s.subject}
+              <label htmlFor="support-category" className="text-xs font-semibold text-foreground">
+                {s.category}
               </label>
-              <input
-                id="support-subject"
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder={s.subjectPlaceholder}
+              <select
+                id="support-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
                 disabled={mutation.isPending}
-                maxLength={200}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors disabled:opacity-60"
-              />
+                className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors disabled:opacity-60"
+              >
+                {SUPPORT_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {s.categories[c]}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-1.5">
