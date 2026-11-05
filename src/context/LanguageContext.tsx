@@ -14,6 +14,7 @@ const translations = {
     support: {
       nav: "Support",
       title: "Contact Support",
+      bubbleTitle: "Support Chat",
       subtitle: "We usually reply within one business day",
       category: "Category",
       categories: {
@@ -26,11 +27,15 @@ const translations = {
       },
       message: "Message",
       messagePlaceholder: "Tell us how we can help you...",
+      chatPlaceholder: "Type your message here...",
       messageRequired: "Please enter a message.",
-      send: "Send Message",
+      send: "Send",
       sending: "Sending...",
       success: "Your message has been sent to support.",
       failed: "Failed to send support message.",
+      greeting: "Hello! Welcome to Fetann Machine support. How can we help you with your machines or account today?",
+      agentReply: "Thank you! We've received your request. Our support team will review it and get back to you shortly.",
+      openFullModal: "Open full support form",
     },
     nav: {
       dashboard: "Dashboard",
@@ -401,6 +406,7 @@ const translations = {
     support: {
       nav: "እገዛ",
       title: "የድጋፍ ቡድኑን ያግኙ",
+      bubbleTitle: "የእገዛ ጭውውት",
       subtitle: "ብዙውን ጊዜ በአንድ የሥራ ቀን ውስጥ ምላሽ እንሰጣለን",
       category: "ምድብ",
       categories: {
@@ -413,11 +419,15 @@ const translations = {
       },
       message: "መልዕክት",
       messagePlaceholder: "እንዴት ልንረዳዎ እንደምንችል ይንገሩን...",
+      chatPlaceholder: "መልዕክትዎን እዚህ ይፃፉ...",
       messageRequired: "እባክዎ መልዕክት ያስገቡ።",
-      send: "መልዕክት ላክ",
+      send: "ላክ",
       sending: "በመላክ ላይ...",
       success: "መልዕክትዎ ለድጋፍ ቡድኑ ተልኳል።",
       failed: "የድጋፍ መልዕክቱን መላክ አልተቻለም።",
+      greeting: "ሰላም! ወደ ፈጣን ማሽን የድጋፍ አገልግሎት እንኳን በደህና መጡ። በማሽንዎ ወይም በመለያዎ ላይ እንዴት ልንረዳዎ እንችላለን?",
+      agentReply: "እናመሰግናለን! መልዕክትዎ ደርሶናል። የድጋፍ ቡድናችን ተመልክቶ በቅርቡ ምላሽ ይሰጥዎታል።",
+      openFullModal: "ሙሉውን የድጋፍ ቅጽ ክፈት",
     },
     nav: {
       dashboard: "ዳሽቦርድ",

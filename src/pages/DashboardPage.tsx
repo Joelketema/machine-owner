@@ -4,6 +4,7 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
 import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
 import { BenefitsModal } from "@/components/dashboard/BenefitsModal";
+import { SupportBubble } from "@/components/support/SupportBubble";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
@@ -462,6 +463,9 @@ export const DashboardPage: React.FC = () => {
           setIsCreateModalOpen(true);
         }}
       />
+
+      {/* Floating support chat (mobile only) */}
+      <SupportBubble />
     </div>
   );
 };
