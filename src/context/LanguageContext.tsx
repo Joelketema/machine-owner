@@ -282,6 +282,7 @@ const translations = {
     },
     auth: {
       footerNote: "Fetann Machine — Equipment Owner Portal",
+      backToSite: "Back to fetann.com",
       login: {
         title: "Machine Owner Sign In",
         subtitle: "Enter your registered Mobile or Email to receive a security OTP.",
@@ -671,6 +672,7 @@ const translations = {
     },
     auth: {
       footerNote: "ፈጣን ማሽን — የማሽን ባለቤቶች መግቢያ",
+      backToSite: "ወደ fetann.com ተመለስ",
       login: {
         title: "የማሽን ባለቤት መግቢያ",
         subtitle: "የማረጋገጫ ኮድ (OTP) ለመቀበል የተመዘገቡበትን የተጠቃሚ ስም ያስገቡ።",
