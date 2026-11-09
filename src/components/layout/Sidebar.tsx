@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
+import { ConfirmationModal } from "@/components/common/ConfirmationModal";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -34,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsCollapsed,
 }) => {
   const { user, logout } = useAuth();
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const { t } = useLanguage();
   const { data: account } = useGetMyAccountDetail();
   const navigate = useNavigate();
@@ -190,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {!isCollapsed && (
             <button
-              onClick={handleLogout}
+              onClick={() => setIsLogoutOpen(true)}
               className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
               title={t.brand.signOut}
             >
@@ -200,6 +203,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
       <SupportModal isOpen={isSupportOpen} onClose={() => setIsSupportOpen(false)} />
+      {isLogoutOpen &&
+        createPortal(
+          <ConfirmationModal
+            isOpen
+            onClose={() => setIsLogoutOpen(false)}
+            onConfirm={handleLogout}
+            title={t.brand.signOutConfirmTitle}
+            description={t.brand.signOutConfirmDesc}
+            confirmText={t.brand.signOutConfirmBtn}
+            cancelText={t.common.cancel}
+            variant="danger"
+          />,
+          document.body
+        )}
     </aside>
   );
 };
