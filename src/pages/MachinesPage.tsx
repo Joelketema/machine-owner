@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { formatLocationValue } from "@/utils/location";
 import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/common/PageHeader";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -48,7 +49,7 @@ const MachineCard: React.FC<MachineCardProps> = ({
   onDelete,
   deletePending,
 }) => {
-  const { t, translateStatus } = useLanguage();
+  const { t, lang, translateStatus } = useLanguage();
   const { data: machineImage } = useGetMachineImage(m.id);
 
   const uploadedImageSrc = machineImage?.content
@@ -157,7 +158,7 @@ const MachineCard: React.FC<MachineCardProps> = ({
             <div className="flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
               <span>
-                {t.common.location} #{m.activeLocation || 0}
+                {formatLocationValue(m.activeLocation, lang) || t.machineDetail.defaultYard}
               </span>
             </div>
           </div>
@@ -197,7 +198,7 @@ const MachineCard: React.FC<MachineCardProps> = ({
 export const MachinesPage: React.FC<MachinesPageProps> = ({
   statusFilter = "all",
 }) => {
-  const { t, translateStatus } = useLanguage();
+  const { t, lang, translateStatus } = useLanguage();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [operatingStatusFilter, setOperatingStatusFilter] =
     useState<string>("ALL");

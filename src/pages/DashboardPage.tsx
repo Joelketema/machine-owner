@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { formatLocationValue } from "@/utils/location";
 import { Link } from "react-router-dom";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -32,7 +33,7 @@ import {
 } from "lucide-react";
 
 const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) => {
-  const { t, translateStatus } = useLanguage();
+  const { t, lang, translateStatus } = useLanguage();
   const { data: machineImage } = useGetMachineImage(m.id);
 
   const uploadedImageSrc = machineImage?.content
@@ -124,7 +125,7 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
             <div className="flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
               <span>
-                {t.common.location} #{m.activeLocation || 0}
+                {formatLocationValue(m.activeLocation, lang) || t.machineDetail.defaultYard}
               </span>
             </div>
           </div>

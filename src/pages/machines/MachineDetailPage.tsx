@@ -1,4 +1,7 @@
 import React, { useState } from "react";
+import { LocationPicker } from "@/components/common/LocationPicker";
+import { asLocation, formatLocationValue } from "@/utils/location";
+import { GeoLocation } from "@/types/location";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -49,7 +52,7 @@ import { useLanguage } from "@/context/LanguageContext";
 export const MachineDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { t, translateStatus } = useLanguage();
+  const { t, lang, translateStatus } = useLanguage();
 
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
@@ -62,6 +65,7 @@ export const MachineDetailPage: React.FC = () => {
 
   const [editingProperty, setEditingProperty] = useState<string | null>(null);
   const [propertyNewValue, setPropertyNewValue] = useState("");
+  const [locationDraft, setLocationDraft] = useState<GeoLocation | null>(null);
 
   const {
     data: machine,
@@ -248,6 +252,7 @@ export const MachineDetailPage: React.FC = () => {
 
   const handleStartEditProperty = (prop: string, currentValue: any) => {
     setEditingProperty(prop);
+    if (prop === "activeLocation") setLocationDraft(asLocation(machine?.activeLocation));
     setPropertyNewValue(
       currentValue != null && typeof currentValue !== "object"
         ? String(currentValue)
@@ -257,6 +262,11 @@ export const MachineDetailPage: React.FC = () => {
 
   const handleSaveProperty = async () => {
     if (!id || !editingProperty) return;
+    const isLocation = editingProperty === "activeLocation";
+    if (isLocation && !locationDraft) {
+      toast.error(t.locationPicker.pickFirst);
+      return;
+    }
     try {
       if (editingProperty === "currentStatus") {
         await updateStatusMutation.mutateAsync({
@@ -267,7 +277,8 @@ export const MachineDetailPage: React.FC = () => {
         await updatePropertyMutation.mutateAsync({
           id,
           property: editingProperty,
-          value: propertyNewValue,
+          // machine/update/{id}/activeLocation/{locationId}
+          value: isLocation ? String(locationDraft!.id) : propertyNewValue,
         });
       }
       toast.success(`Property "${editingProperty}" saved successfully.`);
@@ -304,8 +315,8 @@ export const MachineDetailPage: React.FC = () => {
     {
       key: "activeLocation",
       label: t.machineDetail.propLocation,
-      value: machine.activeLocation ?? t.common.none,
-      type: "text",
+      value: formatLocationValue(machine.activeLocation, lang) || t.common.none,
+      type: "location",
     },
     {
       key: "description",
@@ -481,9 +492,7 @@ export const MachineDetailPage: React.FC = () => {
               {t.machineDetail.assignedLocation}
             </p>
             <p className="text-sm font-bold text-foreground mt-0.5">
-              {machine.activeLocation != null
-                ? `${t.machineDetail.zone} #${machine.activeLocation}`
-                : t.machineDetail.defaultYard}
+              {formatLocationValue(machine.activeLocation, lang) || t.machineDetail.defaultYard}
             </p>
           </div>
         </div>
@@ -761,7 +770,9 @@ export const MachineDetailPage: React.FC = () => {
                     <div className="flex-1 flex items-center justify-between gap-3">
                       {isEditing ? (
                         <div className="flex items-center gap-2 w-full max-w-md">
-                          {prop.type === "select" ? (
+                          {prop.type === "location" ? (
+                            <LocationPicker value={locationDraft} onChange={setLocationDraft} />
+                          ) : prop.type === "select" ? (
                             <select
                               value={propertyNewValue}
                               onChange={(e) =>

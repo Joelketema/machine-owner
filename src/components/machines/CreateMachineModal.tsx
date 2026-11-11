@@ -12,6 +12,8 @@ import { X, Truck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { extractErrorMessage } from "@/utils/errors";
 import { MachineModel } from "@/types";
+import { GeoLocation } from "@/types/location";
+import { LocationPicker } from "@/components/common/LocationPicker";
 
 interface CreateMachineModalProps {
   isOpen: boolean;
@@ -38,6 +40,7 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
   onClose,
 }) => {
   const { t } = useLanguage();
+  const [location, setLocation] = useState<GeoLocation | null>(null);
   const createMutation = useCreateMachineMutation();
   const { data: models = [] } = useGetMachineModels();
   const { data: manufacturersList = [] } = useGetManufacturers();
@@ -141,10 +144,11 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
         currentStatus: "AVAILABLE",
         yearManufactured: Number(data.yearManufactured),
         description: (data.description || "").trim(),
-        activeLocation: null,
+        activeLocation: location?.id ?? null,
       });
       toast.success(t.createMachine.successToast);
       reset();
+      setLocation(null);
       setSelectedManufacturer("");
       setSelectedCategory("");
       onClose();
@@ -297,6 +301,13 @@ export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
                   {errors.yearManufactured.message}
                 </p>
               )}
+            </div>
+
+            {/* Location */}
+            <div className="space-y-1 sm:col-span-2">
+              <label className="font-semibold text-foreground">{t.locationPicker.label}</label>
+              <p className="text-[11px] text-muted-foreground">{t.locationPicker.hint}</p>
+              <LocationPicker value={location} onChange={setLocation} />
             </div>
 
             {/* Description */}

@@ -1,5 +1,6 @@
 import { OwnerAccount } from "./account";
 import { MachineModel } from "./classification";
+import { GeoLocation } from "./location";
 
 export type MachineStatus = "AVAILABLE" | "RENTED" | "MAINTENANCE" | "UNAVAILABLE" | string;
 export type MachineRegistrationStatus = "APPROVED" | "PENDING" | "REJECTED" | string;
@@ -9,7 +10,8 @@ export interface Machine {
   license?: string;
   currentStatus?: MachineStatus;
   registrationStatus?: MachineRegistrationStatus;
-  activeLocation?: number | string | null;
+  // MachineDto returns the LocationEntity; create/update take its id.
+  activeLocation?: GeoLocation | number | string | null;
   location?: string | null;
   description?: string;
   yearManufactured?: number;
