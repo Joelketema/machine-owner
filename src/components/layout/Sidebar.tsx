@@ -18,6 +18,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 import { SupportModal } from "@/components/support/SupportModal";
+import { useQuotationRequests } from "@/services/api/queries/useQuotationQueries";
+import { requestState } from "@/types/quotation";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -29,6 +31,7 @@ interface MenuItem {
   path: string;
   icon: React.ComponentType<{ className?: string }>;
   exact?: boolean;
+  badge?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -54,6 +57,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     user?.email ||
     "";
 
+  const { data: quoteRequests = [] } = useQuotationRequests();
+  const waitingQuotes = quoteRequests.filter((r) => requestState(r) === "open").length;
+
   const menuItems: MenuItem[] = [
     {
       label: t.nav.dashboard,
@@ -75,6 +81,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t.nav.quotations,
       path: "/quotations",
       icon: FileCheck,
+      badge: waitingQuotes,
     },
     {
       label: t.nav.settings,
@@ -140,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 to={item.path}
                 end={item.exact}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                     isActive
                       ? "bg-primary text-white font-bold"
                       : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
@@ -149,7 +156,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 title={isCollapsed ? item.label : undefined}
               >
                 <Icon className="w-4 h-4 flex-shrink-0" />
-                {!isCollapsed && <span>{item.label}</span>}
+                {!isCollapsed && <span className="flex-1">{item.label}</span>}
+                {!!item.badge && (
+                  <span className={`min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ${isCollapsed ? "absolute top-1 right-1" : ""}`}>
+                    {item.badge}
+                  </span>
+                )}
               </NavLink>
             );
           })}
