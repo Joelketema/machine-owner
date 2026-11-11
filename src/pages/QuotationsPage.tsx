@@ -23,6 +23,7 @@ import {
   useCreateQuotation,
   useDeleteQuotation,
   useMyQuotations,
+  usePendingQuoteCount,
   useQuotationRequest,
   useQuotationRequests,
   useUpdateQuotationPrice,
@@ -591,7 +592,8 @@ export const QuotationsPage: React.FC = () => {
   const openId = Number(params.get("request")) || null;
   const { data: requests = [], refetch: refetchRequests, isFetching: fetchingRequests } = useQuotationRequests();
   const { refetch: refetchMine, isFetching: fetchingMine } = useMyQuotations();
-  const waiting = requests.filter((r) => requestState(r) === "open").length;
+  const { data: pendingCount } = usePendingQuoteCount();
+  const waiting = pendingCount ?? requests.filter((r) => requestState(r) === "open").length;
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);

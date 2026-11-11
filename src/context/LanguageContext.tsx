@@ -246,6 +246,10 @@ const translations = {
       authorize: "Authorize",
       markCompleted: "Mark Completed",
     },
+    notifications: {
+      title: "Notifications",
+      empty: "You're all caught up. No quote requests are waiting.",
+    },
     quotations: {
       title: "Quotations",
       description: "Renters' requests for a price on your machines, and the quotes you've sent.",
@@ -709,6 +713,10 @@ const translations = {
       rentalDays: "{days} የኪራይ ቀናት",
       authorize: "አጽድቅ",
       markCompleted: "እንደተጠናቀቀ ምልክት አድርግ",
+    },
+    notifications: {
+      title: "ማሳወቂያዎች",
+      empty: "ምንም የሚጠብቅ የዋጋ ጥያቄ የለም።",
     },
     quotations: {
       title: "የዋጋ ማቅረቢያዎች",

@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, FileCheck, Loader2, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useQuotationRequests } from "@/services/api/queries/useQuotationQueries";
+import { usePendingQuoteCount, useQuotationRequests } from "@/services/api/queries/useQuotationQueries";
 import { requestState } from "@/types/quotation";
 import { byNewest, formatDate, itemDuration, itemTitle } from "@/utils/quotation";
 
@@ -11,8 +11,11 @@ export const QuoteRequestsCard: React.FC = () => {
   const { t } = useLanguage();
   const d = t.dashboard;
   const { data: requests = [], isLoading } = useQuotationRequests();
+  const { data: pendingCount } = usePendingQuoteCount();
   const waiting = requests.filter((r) => requestState(r) === "open").sort(byNewest);
   const newest = waiting.slice(0, 2);
+  // The server count is authoritative; fall back to counting the list if it fails.
+  const count = pendingCount ?? waiting.length;
 
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -23,9 +26,9 @@ export const QuoteRequestsCard: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <span className="relative w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center shrink-0">
             <FileCheck className="w-5 h-5" />
-            {waiting.length > 0 && (
+            {count > 0 && (
               <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center">
-                {waiting.length}
+                {count}
               </span>
             )}
           </span>
@@ -34,8 +37,8 @@ export const QuoteRequestsCard: React.FC = () => {
             <p className="text-xs text-muted-foreground">
               {isLoading
                 ? t.common.loading
-                : waiting.length
-                ? d.quoteRequestsWaiting.replace("{count}", String(waiting.length))
+                : count
+                ? d.quoteRequestsWaiting.replace("{count}", String(count))
                 : d.quoteRequestsNone}
             </p>
           </div>

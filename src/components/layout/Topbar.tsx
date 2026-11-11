@@ -1,5 +1,6 @@
 import React from "react";
-import { Menu, Search, Bell, Globe } from "lucide-react";
+import { Menu, Search, Globe } from "lucide-react";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -92,15 +93,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <ThemeToggle />
 
         {/* Notifications Icon */}
-        <div className="relative">
-          <button
-            id="notifications-button"
-            className="p-2.5 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground relative transition-colors"
-            title="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-          </button>
-        </div>
+        <NotificationBell />
 
         {/* User Pill */}
         <div className="flex items-center gap-2.5 pl-2 border-l border-border/80">

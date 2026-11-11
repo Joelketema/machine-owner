@@ -54,6 +54,17 @@ export const quotationService = {
       return res.data;
     }),
 
+  // GET /rent/request/quotation/request/count/pending -> number of requests waiting for this owner's quote
+  getPendingRequestCount: async (): Promise<number> => {
+    const res = await apiClient<null, any>(
+      { method: "GET", url: "rent/request/quotation/request/count/pending" },
+      true
+    );
+    const raw = res.data;
+    const n = Number(typeof raw === "object" && raw !== null ? raw.count ?? raw.result ?? raw.total : raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  },
+
   // POST /rent/request/quotation/request/detail/{id}
   getQuotationRequest: async (id: number | string): Promise<QuotationRequest | null> => {
     const res = await apiClient<null, any>(

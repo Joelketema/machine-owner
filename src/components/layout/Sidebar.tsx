@@ -18,8 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 import { SupportModal } from "@/components/support/SupportModal";
-import { useQuotationRequests } from "@/services/api/queries/useQuotationQueries";
-import { requestState } from "@/types/quotation";
+import { usePendingQuoteCount } from "@/services/api/queries/useQuotationQueries";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -57,8 +56,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     user?.email ||
     "";
 
-  const { data: quoteRequests = [] } = useQuotationRequests();
-  const waitingQuotes = quoteRequests.filter((r) => requestState(r) === "open").length;
+  const { data: waitingQuotes = 0 } = usePendingQuoteCount();
 
   const menuItems: MenuItem[] = [
     {
