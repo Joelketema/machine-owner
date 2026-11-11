@@ -44,12 +44,11 @@ const pageRequest = (pageNumber: number) => ({
 });
 
 export const quotationService = {
-  // GET /rent/request/quotation/request/list
-  // Swagger declares a JSON body on this GET, which browsers can't send, so paging goes in the query string.
+  // POST /rent/request/quotation/request/list
   getQuotationRequests: () =>
     allPages<QuotationRequest>(async (page) => {
-      const res = await apiClient<null, any>(
-        { method: "GET", url: "rent/request/quotation/request/list", params: pageRequest(page) },
+      const res = await apiClient<any, any>(
+        { method: "POST", url: "rent/request/quotation/request/list", data: pageRequest(page) },
         true
       );
       return res.data;
