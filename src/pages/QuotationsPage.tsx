@@ -143,12 +143,12 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
   const priceValid = price !== "" && Number.isFinite(unitPrice) && unitPrice > 0;
 
   const submit = async () => {
-    if (!request || !item?.id || !request.machine?.id) return;
+    if (!request?.id || !request.machine?.id) return;
     if (!priceValid) return toast.error(q.priceInvalid);
     try {
       await create.mutateAsync({
         quotationPrice: unitPrice,
-        requestItemId: item.id,
+        quotationRequestItemId: request.id,
         machineId: Number(request.machine.id),
         ...(remarks.trim() ? { remarks: remarks.trim() } : {}),
       });
@@ -276,7 +276,7 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
                 </div>
                 <button
                   onClick={submit}
-                  disabled={create.isPending || !request.machine?.id || !item?.id}
+                  disabled={create.isPending || !request.machine?.id}
                   className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary/90 disabled:opacity-50"
                 >
                   {create.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}

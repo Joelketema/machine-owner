@@ -57,7 +57,8 @@ export interface QuotationRequest {
 
 export interface CreateQuotationPayload {
   quotationPrice: number;
-  requestItemId: number;
+  /** The quote request being answered (QuotationRequest.id), not the rent request item id. */
+  quotationRequestItemId: number;
   machineId: number;
   remarks?: string;
 }
