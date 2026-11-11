@@ -396,6 +396,9 @@ const RequestsTab: React.FC<{ onOpen: (r: QuotationRequest) => void }> = ({ onOp
                       <td className="py-3 px-4 text-muted-foreground">{formatDate(r.createdDate)}</td>
                       <td className="py-3 px-4">
                         <RequestStatePill request={r} />
+                        {r.quotation?.quotationPrice != null && (
+                          <p className="mt-1 font-bold text-foreground">{formatMoney(r.quotation.quotationPrice)}</p>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <span
@@ -426,6 +429,22 @@ const RequestsTab: React.FC<{ onOpen: (r: QuotationRequest) => void }> = ({ onOp
                     {r.machine?.name ? `${r.machine.name} • ` : ""}
                     {q.colQty} {r.requestItem?.quantity ?? "—"} • {itemDuration(r.requestItem)} • {formatDate(r.createdDate)}
                   </p>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-xs font-bold text-foreground">
+                      {r.quotation?.quotationPrice != null ? (
+                        <>
+                          {q.yourQuote}: {formatMoney(r.quotation.quotationPrice)}
+                        </>
+                      ) : null}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold ${
+                        requestState(r) === "open" ? "bg-primary text-white" : "border border-border text-foreground"
+                      }`}
+                    >
+                      {requestState(r) === "open" ? q.respond : q.view}
+                    </span>
+                  </div>
                 </button>
               </li>
             ))}

@@ -43,16 +43,50 @@ const pageRequest = (pageNumber: number) => ({
   sortDirection: "DESC" as const,
 });
 
+const fetchMyQuotations = () =>
+  allPages<Quotation>(async (page) => {
+    const res = await apiClient<any, any>(
+      { method: "POST", url: "rent/request/quotation/list", data: pageRequest(page) },
+      true
+    );
+    return res.data;
+  });
+
+/**
+ * The request list comes back without its quotation (and with responded=false) even after the owner
+ * has quoted; only the detail endpoint includes it. Attach the owner's own quote by request item so
+ * the list shows the right state and price.
+ */
+const attachQuotes = (requests: QuotationRequest[], quotes: Quotation[]): QuotationRequest[] => {
+  const byItem = new Map<number, Quotation>();
+  for (const q of quotes) {
+    const itemId = q.requestItem?.id;
+    if (itemId == null) continue;
+    const seen = byItem.get(itemId);
+    if (!seen || q.id > seen.id) byItem.set(itemId, q);
+  }
+  return requests.map((r) => {
+    if (r.quotation) return r;
+    const quote = r.requestItem?.id != null ? byItem.get(r.requestItem.id) : undefined;
+    return quote ? { ...r, quotation: quote, responded: true } : r;
+  });
+};
+
 export const quotationService = {
-  // POST /rent/request/quotation/request/list
-  getQuotationRequests: () =>
-    allPages<QuotationRequest>(async (page) => {
-      const res = await apiClient<any, any>(
-        { method: "POST", url: "rent/request/quotation/request/list", data: pageRequest(page) },
-        true
-      );
-      return res.data;
-    }),
+  // POST /rent/request/quotation/request/list (+ the owner's quotes, see attachQuotes)
+  getQuotationRequests: async (): Promise<QuotationRequest[]> => {
+    const [requests, quotes] = await Promise.all([
+      allPages<QuotationRequest>(async (page) => {
+        const res = await apiClient<any, any>(
+          { method: "POST", url: "rent/request/quotation/request/list", data: pageRequest(page) },
+          true
+        );
+        return res.data;
+      }),
+      fetchMyQuotations().catch(() => [] as Quotation[]),
+    ]);
+    return attachQuotes(requests, quotes);
+  },
 
   // GET /rent/request/quotation/request/count/pending -> number of requests waiting for this owner's quote
   getPendingRequestCount: async (): Promise<number> => {
@@ -75,14 +109,7 @@ export const quotationService = {
   },
 
   // POST /rent/request/quotation/list
-  getMyQuotations: () =>
-    allPages<Quotation>(async (page) => {
-      const res = await apiClient<any, any>(
-        { method: "POST", url: "rent/request/quotation/list", data: pageRequest(page) },
-        true
-      );
-      return res.data;
-    }),
+  getMyQuotations: fetchMyQuotations,
 
   // POST /rent/request/quotation/create
   createQuotation: async (payload: CreateQuotationPayload): Promise<Quotation> => {
