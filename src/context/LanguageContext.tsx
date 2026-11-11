@@ -14,6 +14,18 @@ const translations = {
       signOutConfirmDesc: "You'll need a new code sent to your phone to sign back in to the Equipment Owner portal.",
       signOutConfirmBtn: "Sign out",
     },
+    notifications: {
+      title: "Notifications",
+      unseen: "{count} new",
+      empty: "No notifications yet.",
+      loadFailed: "Couldn't load notifications.",
+      refresh: "Refresh",
+      untitled: "Notification",
+      justNow: "Just now",
+      minutes: "{n}m ago",
+      hours: "{n}h ago",
+      days: "{n}d ago",
+    },
     support: {
       nav: "Support",
       title: "Contact Support",
@@ -245,10 +257,6 @@ const translations = {
       rentalDays: "{days} Rental Days",
       authorize: "Authorize",
       markCompleted: "Mark Completed",
-    },
-    notifications: {
-      title: "Notifications",
-      empty: "You're all caught up. No quote requests are waiting.",
     },
     quotations: {
       title: "Quotations",
@@ -485,6 +493,18 @@ const translations = {
       signOutConfirmDesc: "ወደ የማሽን ባለቤት መግቢያው ተመልሰው ለመግባት ወደ ስልክዎ አዲስ ኮድ ያስፈልግዎታል።",
       signOutConfirmBtn: "ውጣ",
     },
+    notifications: {
+      title: "ማሳወቂያዎች",
+      unseen: "{count} አዲስ",
+      empty: "እስካሁን ምንም ማሳወቂያ የለም።",
+      loadFailed: "ማሳወቂያዎችን መጫን አልተቻለም።",
+      refresh: "አድስ",
+      untitled: "ማሳወቂያ",
+      justNow: "አሁን",
+      minutes: "ከ{n} ደቂቃ በፊት",
+      hours: "ከ{n} ሰዓት በፊት",
+      days: "ከ{n} ቀን በፊት",
+    },
     support: {
       nav: "እገዛ",
       title: "የድጋፍ ቡድኑን ያግኙ",
@@ -713,10 +733,6 @@ const translations = {
       rentalDays: "{days} የኪራይ ቀናት",
       authorize: "አጽድቅ",
       markCompleted: "እንደተጠናቀቀ ምልክት አድርግ",
-    },
-    notifications: {
-      title: "ማሳወቂያዎች",
-      empty: "ምንም የሚጠብቅ የዋጋ ጥያቄ የለም።",
     },
     quotations: {
       title: "የዋጋ ማቅረቢያዎች",

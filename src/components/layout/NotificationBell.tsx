@@ -1,20 +1,40 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, Bell, BellOff, FileCheck, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Bell, BellOff, Loader2, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { usePendingQuoteCount, useQuotationRequests } from "@/services/api/queries/useQuotationQueries";
-import { requestState } from "@/types/quotation";
-import { byNewest, formatDate, itemDuration, itemTitle } from "@/utils/quotation";
+import {
+  NOTIFICATION_KEYS,
+  useNotifications,
+  useUnseenNotificationCount,
+} from "@/services/api/queries/useNotificationQueries";
+import { AppNotification } from "@/types/notification";
+import { notificationLink } from "@/utils/notificationLink";
 
-/** Top-bar bell: pending quote requests count, with the newest ones in a dropdown. */
+const timeAgo = (iso: string | null | undefined, n: { justNow: string; minutes: string; hours: string; days: string }) => {
+  if (!iso) return "";
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return "";
+  const mins = Math.max(0, Math.round((Date.now() - then) / 60000));
+  if (mins < 1) return n.justNow;
+  if (mins < 60) return n.minutes.replace("{n}", String(mins));
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return n.hours.replace("{n}", String(hours));
+  const days = Math.round(hours / 24);
+  if (days < 7) return n.days.replace("{n}", String(days));
+  return new Date(then).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+};
+
+/** Top-bar bell: unseen count badge and a dropdown of the latest notifications. */
 export const NotificationBell: React.FC = () => {
   const { t } = useLanguage();
   const n = t.notifications;
+  const navigate = useNavigate();
+  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const { data: count = 0 } = usePendingQuoteCount();
-  const { data: requests = [], isLoading } = useQuotationRequests();
-  const newest = requests.filter((r) => requestState(r) === "open").sort(byNewest).slice(0, 3);
+  const { data: unseen = 0 } = useUnseenNotificationCount();
+  const { data: items = [], isLoading, isError, isFetching, refetch } = useNotifications(open);
 
   useEffect(() => {
     if (!open) return;
@@ -30,89 +50,112 @@ export const NotificationBell: React.FC = () => {
     };
   }, [open]);
 
-  const close = () => setOpen(false);
+  // Opening the list may mark items seen on the server, so refresh the badge once it has loaded.
+  useEffect(() => {
+    if (open && !isFetching) qc.invalidateQueries({ queryKey: NOTIFICATION_KEYS.unseen });
+  }, [open, isFetching, qc]);
+
+  const toggle = () => {
+    if (!open) qc.invalidateQueries({ queryKey: NOTIFICATION_KEYS.list });
+    setOpen((v) => !v);
+  };
+
+  const openItem = (item: AppNotification) => {
+    const to = notificationLink(item);
+    setOpen(false);
+    if (to) navigate(to);
+  };
 
   return (
     <div className="relative" ref={ref}>
       <button
         id="notifications-button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         className="p-2.5 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground relative transition-colors"
         title={n.title}
-        aria-label={count ? `${n.title} (${count})` : n.title}
+        aria-label={unseen ? `${n.title} (${unseen})` : n.title}
         aria-expanded={open}
       >
         <Bell className="w-4 h-4" />
-        {count > 0 && (
+        {unseen > 0 && (
           <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-card">
-            {count > 99 ? "99+" : count}
+            {unseen > 99 ? "99+" : unseen}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 sm:w-80 z-50 rounded-xl border border-border bg-card shadow-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-            <p className="text-xs font-bold text-foreground">{n.title}</p>
-            {count > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-bold">
-                {count}
-              </span>
-            )}
+        <div className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2 sm:w-96 z-50 rounded-xl border border-border bg-card shadow-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-bold text-foreground">{n.title}</p>
+              {unseen > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+                  {n.unseen.replace("{count}", String(unseen))}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => refetch()}
+              className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"
+              title={n.refresh}
+              aria-label={n.refresh}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            </button>
           </div>
 
-          {count === 0 ? (
-            <div className="px-4 py-8 text-center">
-              <BellOff className="w-6 h-6 mx-auto mb-2 text-muted-foreground/60" />
-              <p className="text-xs text-muted-foreground">{n.empty}</p>
-            </div>
-          ) : (
-            <>
-              <Link
-                to="/quotations"
-                onClick={close}
-                className="flex items-center gap-3 px-4 py-3 bg-amber-500/5 hover:bg-amber-500/10 transition-colors"
-              >
-                <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <FileCheck className="w-4 h-4" />
-                </span>
-                <p className="text-xs font-semibold text-foreground">
-                  {t.dashboard.quoteRequestsWaiting.replace("{count}", String(count))}
-                </p>
-              </Link>
-              {isLoading ? (
-                <div className="py-4 flex justify-center">
-                  <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <ul className="divide-y divide-border border-t border-border">
-                  {newest.map((r) => (
-                    <li key={r.id}>
-                      <Link
-                        to={`/quotations?request=${r.id}`}
-                        onClick={close}
-                        className="block px-4 py-2.5 hover:bg-muted/40 transition-colors"
+          <div className="max-h-[60vh] sm:max-h-96 overflow-y-auto">
+            {isLoading ? (
+              <div className="py-10 flex justify-center">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : isError ? (
+              <p className="px-4 py-8 text-center text-xs text-muted-foreground">{n.loadFailed}</p>
+            ) : items.length === 0 ? (
+              <div className="px-4 py-10 text-center">
+                <BellOff className="w-6 h-6 mx-auto mb-2 text-muted-foreground/60" />
+                <p className="text-xs text-muted-foreground">{n.empty}</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {items.map((item) => {
+                  const fresh = item.seen === false;
+                  const clickable = !!notificationLink(item);
+                  return (
+                    <li key={item.id}>
+                      <button
+                        onClick={() => openItem(item)}
+                        className={`w-full text-left flex gap-3 px-4 py-3 transition-colors ${
+                          fresh ? "bg-primary/5" : ""
+                        } ${clickable ? "hover:bg-muted/50 cursor-pointer" : "cursor-default"}`}
                       >
-                        <p className="text-xs font-bold text-foreground truncate">{itemTitle(r.requestItem)}</p>
-                        <p className="text-[11px] text-muted-foreground truncate">
-                          {t.quotations.colQty} {r.requestItem?.quantity ?? "—"} • {itemDuration(r.requestItem)} •{" "}
-                          {formatDate(r.createdDate)}
-                        </p>
-                      </Link>
+                        <span
+                          className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${fresh ? "bg-primary" : "bg-transparent"}`}
+                          aria-hidden
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-start justify-between gap-2">
+                            <span className={`text-xs text-foreground ${fresh ? "font-bold" : "font-semibold"}`}>
+                              {item.title || n.untitled}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                              {timeAgo(item.createdDt, n)}
+                            </span>
+                          </span>
+                          {item.message && (
+                            <span className="block text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                              {item.message}
+                            </span>
+                          )}
+                        </span>
+                      </button>
                     </li>
-                  ))}
-                </ul>
-              )}
-              <Link
-                to="/quotations"
-                onClick={close}
-                className="flex items-center justify-center gap-1 px-4 py-2.5 border-t border-border text-xs font-bold text-primary hover:bg-muted/40"
-              >
-                {t.dashboard.viewAllQuotes}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </>
-          )}
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </div>
       )}
     </div>
