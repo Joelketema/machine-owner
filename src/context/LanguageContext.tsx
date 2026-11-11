@@ -15,6 +15,7 @@ const translations = {
       signOutConfirmBtn: "Sign out",
     },
     locationPicker: {
+      placeholder: "Select a location",
       search: "Search locations",
       loading: "Loading locations...",
       loadFailed: "Couldn't load locations.",
@@ -506,6 +507,7 @@ const translations = {
       signOutConfirmBtn: "ውጣ",
     },
     locationPicker: {
+      placeholder: "ቦታ ይምረጡ",
       search: "ቦታ ይፈልጉ",
       loading: "ቦታዎች በመጫን ላይ...",
       loadFailed: "ቦታዎችን መጫን አልተቻለም።",
