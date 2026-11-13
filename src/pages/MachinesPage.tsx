@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useOnDemand } from "@/hooks/useOnDemand";
 import { formatLocationValue } from "@/utils/location";
 import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -211,7 +212,8 @@ export const MachinesPage: React.FC<MachinesPageProps> = ({
     isRefetching,
   } = useGetMachineList();
 
-  const { data: machineStatuses = [] } = useGetMachineStatuses();
+  const statusOptions = useOnDemand();
+  const { data: machineStatuses = [] } = useGetMachineStatuses(statusOptions.wanted);
   const deleteMutation = useDeleteMachineMutation();
 
   const [confirmModal, setConfirmModal] = useState<{
@@ -337,6 +339,7 @@ export const MachinesPage: React.FC<MachinesPageProps> = ({
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-3.5 h-3.5 text-muted-foreground" />
             <select
+              {...statusOptions.handlers}
               value={operatingStatusFilter}
               onChange={(e) => setOperatingStatusFilter(e.target.value)}
               className="px-3 py-2 rounded-lg bg-muted/40 border border-border text-foreground text-xs font-medium focus:outline-none focus:border-primary"

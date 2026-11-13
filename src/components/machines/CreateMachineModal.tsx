@@ -35,7 +35,10 @@ function getModelCategory(model: MachineModel): string {
   ).trim();
 }
 
-export const CreateMachineModal: React.FC<CreateMachineModalProps> = ({
+// The body (and its queries) mounts only while open.
+export const CreateMachineModal: React.FC<CreateMachineModalProps> = (props) => (props.isOpen ? <CreateMachineModalBody {...props} /> : null);
+
+const CreateMachineModalBody: React.FC<CreateMachineModalProps> = ({
   isOpen,
   onClose,
 }) => {

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useOnDemand } from "@/hooks/useOnDemand";
 import { LocationPicker } from "@/components/common/LocationPicker";
 import { asLocation, formatLocationValue } from "@/utils/location";
 import { GeoLocation } from "@/types/location";
@@ -64,6 +65,9 @@ export const MachineDetailPage: React.FC = () => {
   } | null>(null);
 
   const [editingProperty, setEditingProperty] = useState<string | null>(null);
+  // Status list loads when the status control is reached for, or the status field is edited.
+  const statusPicker = useOnDemand();
+  const { data: machineStatuses = [] } = useGetMachineStatuses(statusPicker.wanted || editingProperty === "currentStatus");
   const [propertyNewValue, setPropertyNewValue] = useState("");
   const [locationDraft, setLocationDraft] = useState<GeoLocation | null>(null);
 
@@ -74,7 +78,6 @@ export const MachineDetailPage: React.FC = () => {
     refetch,
   } = useGetMachineDetail(id || null);
 
-  const { data: machineStatuses = [] } = useGetMachineStatuses();
 
   const updateStatusMutation = useUpdateMachineStatusMutation();
   const updatePropertyMutation = useUpdateMachinePropertyMutation();
@@ -408,6 +411,7 @@ export const MachineDetailPage: React.FC = () => {
                 {t.machineDetail.statusLabel}
               </span>
               <select
+                {...statusPicker.handlers}
                 value={currentStatus}
                 onChange={(e) => handleStatusChange(e.target.value)}
                 disabled={updateStatusMutation.isPending}

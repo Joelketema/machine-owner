@@ -51,8 +51,6 @@ export const RenterDetailPage: React.FC = () => {
   } = useGetRenterDetail(id || null);
 
   const { data: properties = [] } = useGetRenterProperties();
-  const { data: organizationTypes = [] } = useGetOrganizationTypes();
-  const { data: businessSectors = [] } = useGetBusinessSectors();
 
   const approveMutation = useApproveRenterMutation();
   const updatePropertyMutation = useUpdateRenterPropertyMutation();
@@ -60,6 +58,9 @@ export const RenterDetailPage: React.FC = () => {
 
   // State for updating a property
   const [editingProperty, setEditingProperty] = useState<string | null>(null);
+  // Choice lists load only while that field is being edited.
+  const { data: organizationTypes = [] } = useGetOrganizationTypes(editingProperty === "organizationType");
+  const { data: businessSectors = [] } = useGetBusinessSectors(editingProperty === "businessSector");
   const [propertyNewValue, setPropertyNewValue] = useState<string>("");
 
   // State for password reset modal

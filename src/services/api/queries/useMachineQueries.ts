@@ -46,11 +46,12 @@ export const useGetMachineProperties = () => {
   });
 };
 
-export const useGetMachineStatuses = () => {
+export const useGetMachineStatuses = (enabled = true) => {
   return useQuery<string[]>({
     queryKey: MACHINE_QUERY_KEYS.statuses,
     queryFn: () => machineService.getMachineStatuses(),
     staleTime: 1000 * 60 * 60, // 1 hour
+    enabled,
   });
 };
 

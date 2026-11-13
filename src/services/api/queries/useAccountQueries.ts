@@ -19,11 +19,12 @@ export const ACCOUNT_QUERY_KEYS = {
 };
 
 // Staff hooks
-export const useGetStaffList = (params?: Partial<AccountPageRequest>) => {
+export const useGetStaffList = (params?: Partial<AccountPageRequest>, enabled = true) => {
   return useQuery<StaffAccount[]>({
     queryKey: ACCOUNT_QUERY_KEYS.staffList(params),
     queryFn: () => accountService.getStaffList(params),
     staleTime: 1000 * 60 * 5,
+    enabled,
   });
 };
 
@@ -37,11 +38,12 @@ export const useGetStaffDetail = (id: number | string | null) => {
 };
 
 // Renter hooks
-export const useGetRenterList = (params?: Partial<AccountPageRequest>) => {
+export const useGetRenterList = (params?: Partial<AccountPageRequest>, enabled = true) => {
   return useQuery<RenterAccount[]>({
     queryKey: ACCOUNT_QUERY_KEYS.renterList(params),
     queryFn: () => accountService.getRenterList(params),
     staleTime: 1000 * 60 * 5,
+    enabled,
   });
 };
 
@@ -63,11 +65,12 @@ export const useGetRenterProperties = () => {
 };
 
 // Owner hooks
-export const useGetOwnerList = (params?: Partial<AccountPageRequest>) => {
+export const useGetOwnerList = (params?: Partial<AccountPageRequest>, enabled = true) => {
   return useQuery<OwnerAccount[]>({
     queryKey: ACCOUNT_QUERY_KEYS.ownerList(params),
     queryFn: () => accountService.getOwnerList(params),
     staleTime: 1000 * 60 * 5,
+    enabled,
   });
 };
 
@@ -89,19 +92,21 @@ export const useGetOwnerProperties = () => {
 };
 
 // Enum hooks
-export const useGetOrganizationTypes = () => {
+export const useGetOrganizationTypes = (enabled = true) => {
   return useQuery<string[]>({
     queryKey: ["account", "organization-types"],
     queryFn: () => accountService.getOrganizationTypes(),
     staleTime: 1000 * 60 * 30, // 30 mins
+    enabled,
   });
 };
 
-export const useGetBusinessSectors = () => {
+export const useGetBusinessSectors = (enabled = true) => {
   return useQuery<string[]>({
     queryKey: ["account", "business-sectors"],
     queryFn: () => accountService.getBusinessSectors(),
     staleTime: 1000 * 60 * 30, // 30 mins
+    enabled,
   });
 };
 

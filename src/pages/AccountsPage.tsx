@@ -69,27 +69,33 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
   const [isCreateRenterOpen, setIsCreateRenterOpen] = useState(false);
   const [isCreateStaffOpen, setIsCreateStaffOpen] = useState(false);
 
+  // Only the tab on screen loads its list.
+  const shownTab = roleFilter === "all" ? activeTab : roleFilter;
+
   // Queries
   const {
     data: owners = [],
     isLoading: isLoadingOwners,
     refetch: refetchOwners,
     isRefetching: isRefetchingOwners,
-  } = useGetOwnerList({ pageSize: 50 });
+    isFetched: fetchedOwners,
+  } = useGetOwnerList({ pageSize: 50 }, shownTab === "owner");
 
   const {
     data: renters = [],
     isLoading: isLoadingRenters,
     refetch: refetchRenters,
     isRefetching: isRefetchingRenters,
-  } = useGetRenterList({ pageSize: 50 });
+    isFetched: fetchedRenters,
+  } = useGetRenterList({ pageSize: 50 }, shownTab === "renter");
 
   const {
     data: staff = [],
     isLoading: isLoadingStaff,
     refetch: refetchStaff,
     isRefetching: isRefetchingStaff,
-  } = useGetStaffList({ pageSize: 50 });
+    isFetched: fetchedStaff,
+  } = useGetStaffList({ pageSize: 50 }, shownTab === "admin");
 
   // Mutations
   const approveOwnerMutation = useApproveOwnerMutation();
@@ -188,9 +194,9 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
   };
 
   const handleRefreshAll = () => {
-    refetchOwners();
-    refetchRenters();
-    refetchStaff();
+    if (shownTab === "owner") refetchOwners();
+    else if (shownTab === "renter") refetchRenters();
+    else refetchStaff();
   };
 
   const isAnyRefetching = isRefetchingOwners || isRefetchingRenters || isRefetchingStaff;
@@ -261,7 +267,12 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
         return {
           title: "User & Company Accounts",
           description: "Supervise verified business identities, owner credentials, and platform access.",
-          badge: `${owners.length + renters.length + staff.length} Total Accounts`,
+          badge:
+            shownTab === "owner"
+              ? `${owners.length} Owners`
+              : shownTab === "renter"
+              ? `${renters.length} Renters`
+              : `${staff.length} Staff`,
           badgeColor: "bg-primary/10 text-primary border-primary/20",
         };
     }
@@ -336,7 +347,7 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
             }`}
           >
             <Building2 className="w-4 h-4" />
-            <span>Owners ({filteredOwners.length})</span>
+            <span>Owners{fetchedOwners ? ` (${filteredOwners.length})` : ""}</span>
           </button>
 
           <button
@@ -348,7 +359,7 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
             }`}
           >
             <Building className="w-4 h-4" />
-            <span>Renters & Contractors ({filteredRenters.length})</span>
+            <span>Renters & Contractors{fetchedRenters ? ` (${filteredRenters.length})` : ""}</span>
           </button>
 
           <button
@@ -360,7 +371,7 @@ export const AccountsPage: React.FC<AccountsPageProps> = ({
             }`}
           >
             <BadgeCheck className="w-4 h-4" />
-            <span>Platform Staff ({filteredStaff.length})</span>
+            <span>Platform Staff{fetchedStaff ? ` (${filteredStaff.length})` : ""}</span>
           </button>
         </div>
       )}

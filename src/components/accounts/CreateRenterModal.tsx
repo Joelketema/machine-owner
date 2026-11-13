@@ -17,7 +17,10 @@ interface CreateRenterModalProps {
   onClose: () => void;
 }
 
-export const CreateRenterModal: React.FC<CreateRenterModalProps> = ({ isOpen, onClose }) => {
+// The body (and its queries) mounts only while open.
+export const CreateRenterModal: React.FC<CreateRenterModalProps> = (props) => (props.isOpen ? <CreateRenterModalBody {...props} /> : null);
+
+const CreateRenterModalBody: React.FC<CreateRenterModalProps> = ({ isOpen, onClose }) => {
   const createMutation = useCreateRenterMutation();
   const { data: organizationTypes = ["Business", "Government", "NGO", "Other"] } =
     useGetOrganizationTypes();
