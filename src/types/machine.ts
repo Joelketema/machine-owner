@@ -22,6 +22,8 @@ export interface Machine {
   status?: string | null;
   owner?: OwnerAccount | null;
   machineModel?: MachineModel | null;
+  // Attachment type codes, e.g. MACHINE_BUCKETS.
+  attachments?: string[] | null;
   // UI and mock compatibility fields
   image?: string;
   title?: string;

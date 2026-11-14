@@ -19,6 +19,7 @@ export const MACHINE_QUERY_KEYS = {
     [...MACHINE_QUERY_KEYS.details(), String(id)] as const,
   properties: ["machine", "properties"] as const,
   statuses: ["machine", "statuses"] as const,
+  attachmentTypes: ["machine", "attachment-types"] as const,
 };
 
 export const useGetMachineList = (params?: Partial<MachinePageRequest>) => {
@@ -43,6 +44,16 @@ export const useGetMachineProperties = () => {
     queryKey: MACHINE_QUERY_KEYS.properties,
     queryFn: () => machineService.getMachineProperties(),
     staleTime: 1000 * 60 * 60, // 1 hour
+  });
+};
+
+/** Attachment types for machines (GET machine/list/attachments); fetched only when wanted. */
+export const useGetMachineAttachmentTypes = (enabled = true) => {
+  return useQuery<string[]>({
+    queryKey: MACHINE_QUERY_KEYS.attachmentTypes,
+    queryFn: () => machineService.getAttachmentTypes(),
+    staleTime: 1000 * 60 * 60,
+    enabled,
   });
 };
 

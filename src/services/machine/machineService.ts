@@ -157,6 +157,18 @@ export const machineService = {
   },
 
   // GET /machine/list/statuses
+  // GET /machine/list/attachments: the attachment types a machine can carry.
+  getAttachmentTypes: async (): Promise<string[]> => {
+    const response = await apiClient<null, any>(
+      {
+        method: "GET",
+        url: "machine/list/attachments",
+      },
+      true
+    );
+    return extractList<string>(response.data).filter((a) => typeof a === "string" && a.trim() !== "");
+  },
+
   getMachineStatuses: async (): Promise<string[]> => {
     try {
       const response = await apiClient<null, any>(

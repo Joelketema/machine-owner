@@ -49,6 +49,7 @@ import { formatTypeName } from "@/utils/formatters";
 import { getModelImageUrl } from "@/utils/modelImage";
 import { extractErrorMessage } from "@/utils/errors";
 import { useLanguage } from "@/context/LanguageContext";
+import { MachineAttachmentsCard } from "@/components/machines/MachineAttachmentsCard";
 
 export const MachineDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -865,6 +866,9 @@ export const MachineDetailPage: React.FC = () => {
               })}
             </div>
           </div>
+
+          {/* Attachments that come with the machine, editable */}
+          <MachineAttachmentsCard machineId={machine.id} attachments={machine.attachments} lang={lang} />
 
           {/* Owner Account Registry Info */}
           {owner && (
