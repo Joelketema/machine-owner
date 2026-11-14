@@ -1,5 +1,26 @@
 import React from "react";
 
+/* Slow, decorative motion. Turned off for people who ask for reduced motion. */
+const MOTION_CSS = `
+.pb-float{animation:pb-float 9s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pb-float{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-10px) rotate(1.5deg)}}
+.pb-bob{animation:pb-bob 6s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom center}
+@keyframes pb-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.pb-drift{animation:pb-drift 26s ease-in-out infinite}
+.pb-drift-rev{animation:pb-drift 32s ease-in-out infinite reverse}
+@keyframes pb-drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(48px,-36px) scale(1.1)}}
+.pb-spin{animation:pb-spin 70s linear infinite;transform-box:fill-box;transform-origin:center}
+.pb-spin-rev{animation:pb-spin 50s linear infinite reverse;transform-box:fill-box;transform-origin:center}
+@keyframes pb-spin{to{transform:rotate(360deg)}}
+.pb-dash{animation:pb-dash 60s linear infinite}
+@keyframes pb-dash{to{stroke-dashoffset:-2040}}
+.pb-twinkle{animation:pb-twinkle 7s ease-in-out infinite}
+@keyframes pb-twinkle{0%,100%{opacity:1}50%{opacity:.3}}
+.pb-sway{animation:pb-sway 7s ease-in-out infinite;transform-box:view-box}
+@keyframes pb-sway{0%,100%{transform:translateX(0)}50%{transform:translateX(-30px)}}
+@media (prefers-reduced-motion: reduce){.pb-root *{animation:none!important}}
+`;
+
 /**
  * Owner backdrop: a creative collection of construction machines (excavator, bulldozer,
  * tower crane, dump truck, roller, loader) over a warm gradient with gear rings.
@@ -116,13 +137,15 @@ const Loader: React.FC = () => (
   </g>
 );
 
-const Gear: React.FC<{ cx: number; cy: number; r: number }> = ({ cx, cy, r }) => (
-  <g transform={`translate(${cx} ${cy})`} fill="none" stroke="currentColor">
+const Gear: React.FC<{ cx: number; cy: number; r: number; reverse?: boolean }> = ({ cx, cy, r, reverse }) => (
+  <g transform={`translate(${cx} ${cy})`}>
+  <g className={reverse ? "pb-spin-rev" : "pb-spin"} fill="none" stroke="currentColor">
     <circle r={r} strokeWidth="2" strokeOpacity="0.25" />
     <circle r={r * 0.45} strokeWidth="1.5" strokeOpacity="0.25" />
     {Array.from({ length: 12 }).map((_, i) => (
       <rect key={i} x={-5} y={-r - 10} width={10} height={12} rx={2} transform={`rotate(${i * 30})`} fill="currentColor" fillOpacity="0.12" stroke="none" />
     ))}
+  </g>
   </g>
 );
 
@@ -141,24 +164,27 @@ const MACHINES: [number, number, number, boolean, React.FC][] = [
 ];
 
 export const PortalBackdrop: React.FC = () => (
-  <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-    <div className="absolute inset-0 bg-gradient-to-br from-amber-100 via-background to-slate-200 dark:from-amber-950/50 dark:via-background dark:to-slate-900/60" />
-    <div className="absolute -bottom-32 left-1/3 w-[40rem] h-[24rem] rounded-full bg-orange-300/30 dark:bg-orange-500/10 blur-3xl" />
-    <svg className="absolute inset-0 w-full h-full text-primary opacity-55 dark:opacity-30" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <div aria-hidden className="pb-root pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <style>{MOTION_CSS}</style>
+    <div className="absolute inset-0 bg-gradient-to-br from-amber-50 via-background to-slate-100 dark:from-amber-950/30 dark:via-background dark:to-slate-900/40" />
+    <div className="pb-drift absolute -bottom-32 left-1/3 w-[40rem] h-[24rem] rounded-full bg-orange-300/20 dark:bg-orange-500/5 blur-3xl" />
+    <svg className="absolute inset-0 w-full h-full text-primary opacity-[0.3] dark:opacity-[0.16]" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
       <defs>
         <pattern id="ow-hazard" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="14" height="28" fill="#f59e0b" opacity="0.35" />
         </pattern>
       </defs>
       <Gear cx={720} cy={160} r={90} />
-      <Gear cx={830} cy={250} r={50} />
+      <Gear cx={830} cy={250} r={50} reverse />
       <Gear cx={200} cy={330} r={60} />
       <rect x="0" y="876" width="1440" height="24" fill="url(#ow-hazard)" />
       <path d="M0 858 Q 360 830 720 856 T 1440 846" stroke="#78350f" strokeOpacity="0.25" strokeWidth="2" fill="none" />
       {MACHINES.map(([x, y, s, flip, M], i) => (
         <g key={i} transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})${flip ? " translate(-200 0)" : ""}`} opacity={0.9}>
           <ellipse cx="100" cy="114" rx="110" ry="10" fill="#000000" opacity="0.08" />
-          <M />
+          <g className="pb-bob" style={{ animationDelay: `${-i * 0.9}s`, animationDuration: `${5 + (i % 4)}s` }}>
+            <M />
+          </g>
         </g>
       ))}
     </svg>
