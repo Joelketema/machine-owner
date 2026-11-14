@@ -6,6 +6,21 @@ import {
   MachineImageResponse,
 } from "@/types/machine";
 
+/**
+ * Path value for machine/update/{id}/{property}/{value}. Every value is a string; a list
+ * (attachments) goes as plain comma-separated items. Each item is encoded but the commas
+ * are kept literal, so the backend receives e.g. MACHINE_BUCKETS,MACHINE_SAFETY.
+ */
+const updateValue = (property: string, value: string): string =>
+  property.trim() === "attachments"
+    ? value
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .map(encodeURIComponent)
+        .join(",")
+    : encodeURIComponent(value.trim());
+
 function extractList<T>(data: any): T[] {
   if (Array.isArray(data)) return data;
   if (data && Array.isArray(data.result)) return data.result;
@@ -78,7 +93,7 @@ export const machineService = {
     value: string
   ): Promise<Machine> => {
     const cleanProp = encodeURIComponent(property.trim());
-    const cleanVal = encodeURIComponent(value.trim());
+    const cleanVal = updateValue(property, value);
     const response = await apiClient<null, Machine>(
       {
         method: "GET",
