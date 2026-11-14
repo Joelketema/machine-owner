@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { ConfirmationModal } from "@/components/common/ConfirmationModal";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Settings,
@@ -19,19 +19,13 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 import { SupportModal } from "@/components/support/SupportModal";
 import { usePendingQuoteCount } from "@/services/api/queries/useQuotationQueries";
+import { NavEntry, NavTree } from "./NavTree";
 
 interface SidebarProps {
   isCollapsed: boolean;
   setIsCollapsed: (v: boolean | ((prev: boolean) => boolean)) => void;
 }
 
-interface MenuItem {
-  label: string;
-  path: string;
-  icon: React.ComponentType<{ className?: string }>;
-  exact?: boolean;
-  badge?: number;
-}
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
@@ -58,7 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const { data: waitingQuotes = 0 } = usePendingQuoteCount();
 
-  const menuItems: MenuItem[] = [
+  const menuItems: NavEntry[] = [
     {
       label: t.nav.dashboard,
       path: "/",
@@ -80,6 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       path: "/quotations",
       icon: FileCheck,
       badge: waitingQuotes,
+      badgeTone: "alert",
     },
     {
       label: t.nav.settings,
@@ -137,32 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Menu Navigation */}
         <nav className="p-3 space-y-1">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.exact}
-                className={({ isActive }) =>
-                  `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                    isActive
-                      ? "bg-primary text-white font-bold"
-                      : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"
-                  } ${isCollapsed ? "justify-center px-2" : ""}`
-                }
-                title={isCollapsed ? item.label : undefined}
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                {!isCollapsed && <span className="flex-1">{item.label}</span>}
-                {!!item.badge && (
-                  <span className={`min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ${isCollapsed ? "absolute top-1 right-1" : ""}`}>
-                    {item.badge}
-                  </span>
-                )}
-              </NavLink>
-            );
-          })}
+          <NavTree entries={menuItems} isCollapsed={isCollapsed} />
         </nav>
       </div>
 

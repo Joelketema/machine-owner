@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
 import { BenefitsModal } from "@/components/dashboard/BenefitsModal";
 import { QuoteRequestsCard } from "@/components/dashboard/QuoteRequestsCard";
+import { OwnerAlerts } from "@/components/dashboard/OwnerAlerts";
 import { SupportBubble } from "@/components/support/SupportBubble";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -365,6 +366,8 @@ export const DashboardPage: React.FC = () => {
           </button>
         </div>
       )}
+
+      <OwnerAlerts />
 
       <QuoteRequestsCard />
 
