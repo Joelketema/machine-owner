@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AuthLayout } from "@/components/layout/AuthLayout";
@@ -57,6 +57,7 @@ export const RegisterPage: React.FC = () => {
       ? serverOrgTypes
       : ["Government", "Business", "NGO", "Other"];
 
+  const [searchParams] = useSearchParams();
   const {
     register,
     handleSubmit,
@@ -64,7 +65,7 @@ export const RegisterPage: React.FC = () => {
   } = useForm<OwnerRegisterFormData>({
     resolver: zodResolver(ownerRegisterSchema),
     defaultValues: {
-      username: "",
+      username: searchParams.get("username") || "",
       mobile: "",
       businessName: "",
       businessType: "Sole",
