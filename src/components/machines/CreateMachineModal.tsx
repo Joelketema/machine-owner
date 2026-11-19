@@ -14,6 +14,7 @@ import { extractErrorMessage } from "@/utils/errors";
 import { MachineModel } from "@/types";
 import { GeoLocation } from "@/types/location";
 import { LocationPicker } from "@/components/common/LocationPicker";
+import { SearchableSelect } from "@/components/common/SearchableSelect";
 
 interface CreateMachineModalProps {
   isOpen: boolean;
@@ -119,10 +120,23 @@ const CreateMachineModalBody: React.FC<CreateMachineModalProps> = ({
       .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   }, [models, selectedManufacturer, selectedCategory]);
 
+  const modelOptions = useMemo(
+    () =>
+      filteredModels.map((model) => {
+        const subName = model.subClassificationName;
+        return {
+          value: String(model.id),
+          label: subName && subName !== selectedCategory ? `${model.name} (${subName})` : model.name,
+          // Model numbers are in the name; slug and description add the brand-style codes (e.g. "caterpillar-140").
+          keywords: [model.slug, model.description, subName].filter(Boolean).join(" "),
+        };
+      }),
+    [filteredModels, selectedCategory]
+  );
+
   if (!isOpen) return null;
 
-  const handleManufacturerChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const mfg = e.target.value;
+  const handleManufacturerChange = (mfg: string) => {
     setSelectedManufacturer(mfg);
     setSelectedCategory("");
     setValue("modelId", 0);
@@ -134,8 +148,8 @@ const CreateMachineModalBody: React.FC<CreateMachineModalProps> = ({
     setValue("modelId", 0);
   };
 
-  const handleModelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const id = Number(e.target.value) || 0;
+  const handleModelChange = (value: string) => {
+    const id = Number(value) || 0;
     setValue("modelId", id, { shouldValidate: true });
   };
 
@@ -214,18 +228,14 @@ const CreateMachineModalBody: React.FC<CreateMachineModalProps> = ({
               <label className="font-semibold text-foreground">
                 {t.createMachine.manufacturerLabel} <span className="text-destructive">*</span>
               </label>
-              <select
+              <SearchableSelect
                 value={selectedManufacturer}
+                options={manufacturerOptions.map((mfg) => ({ value: mfg, label: mfg }))}
                 onChange={handleManufacturerChange}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="">{t.createMachine.manufacturerPlaceholder}</option>
-                {manufacturerOptions.map((mfg) => (
-                  <option key={mfg} value={mfg}>
-                    {mfg}
-                  </option>
-                ))}
-              </select>
+                placeholder={t.createMachine.manufacturerPlaceholder}
+                searchPlaceholder={t.createMachine.searchManufacturer}
+                noMatchText={t.createMachine.noMatches}
+              />
             </div>
 
             {/* Step 2: Classification / Category Select */}
@@ -257,32 +267,21 @@ const CreateMachineModalBody: React.FC<CreateMachineModalProps> = ({
               <label className="font-semibold text-foreground">
                 {t.createMachine.modelLabel} <span className="text-destructive">*</span>
               </label>
-              <select
-                value={selectedModelId || 0}
+              <SearchableSelect
+                value={selectedModelId ? String(selectedModelId) : ""}
+                options={modelOptions}
                 onChange={handleModelChange}
                 disabled={!selectedManufacturer || !selectedCategory}
-                className="w-full px-3 py-2 rounded-xl border border-border bg-muted/40 text-foreground focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <option value={0}>
-                  {!selectedManufacturer
+                placeholder={
+                  !selectedManufacturer
                     ? t.createMachine.selectManufacturerFirst
                     : !selectedCategory
                     ? t.createMachine.selectClassificationFirst
-                    : t.createMachine.modelPlaceholder}
-                </option>
-                {filteredModels.map((model) => {
-                  const subName = model.subClassificationName;
-                  const label =
-                    subName && subName !== selectedCategory
-                      ? `${model.name} (${subName})`
-                      : model.name;
-                  return (
-                    <option key={model.id} value={model.id}>
-                      {label}
-                    </option>
-                  );
-                })}
-              </select>
+                    : t.createMachine.modelPlaceholder
+                }
+                searchPlaceholder={t.createMachine.searchModel}
+                noMatchText={t.createMachine.noMatches}
+              />
               {errors.modelId && (
                 <p className="text-[11px] text-destructive">{errors.modelId.message}</p>
               )}
