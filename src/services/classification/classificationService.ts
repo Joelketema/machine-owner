@@ -51,9 +51,15 @@ const UPPERCASE_BRANDS = new Set([
   "JAC",
   "DAF",
   "BMC",
+  "NPK",
+  "CRCHI",
 ]);
 
 const CANONICAL_BRAND_MAP: Record<string, string> = {
+  // Product lines that appear where the brand should be: show the maker instead.
+  howo: "Sinotruk",
+  sinotruk: "Sinotruk",
+  mercedes: "Mercedes-Benz",
   caterpillar: "Caterpillar",
   cat: "Caterpillar",
   "volvo ce": "Volvo CE",
