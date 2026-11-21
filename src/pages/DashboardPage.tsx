@@ -8,6 +8,7 @@ import { BenefitsModal } from "@/components/dashboard/BenefitsModal";
 import { QuoteRequestsCard } from "@/components/dashboard/QuoteRequestsCard";
 import { OwnerAlerts } from "@/components/dashboard/OwnerAlerts";
 import { SupportBubble } from "@/components/support/SupportBubble";
+import { PublicNotices } from "@/components/dashboard/PublicNotices";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
@@ -223,6 +224,9 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Announcements from the admin, first thing after login */}
+      <PublicNotices audience="OWNER" />
+
       {/* Welcome Banner */}
       <div className="rounded-xl border border-border bg-card p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
