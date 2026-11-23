@@ -258,6 +258,7 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
                     className={inputClass}
                     autoFocus
                   />
+                  <p className="text-[11px] text-muted-foreground">{q.priceTaxNote}</p>
                   {priceValid && qty > 1 && (
                     <p className="text-[11px] text-muted-foreground">
                       {q.totalHint.replace("{qty}", String(qty)).replace("{total}", formatMoney(unitPrice * qty))}
@@ -522,6 +523,7 @@ const MyQuotesTab: React.FC = () => {
               </div>
 
               {editing?.id === x.id ? (
+                <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -542,6 +544,8 @@ const MyQuotesTab: React.FC = () => {
                   <button onClick={() => setEditing(null)} className="p-2 rounded-lg hover:bg-muted text-muted-foreground">
                     <X className="w-3.5 h-3.5" />
                   </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground max-w-xs">{q.priceTaxNote}</p>
                 </div>
               ) : (
                 <div className="flex items-center gap-3 sm:justify-end">
