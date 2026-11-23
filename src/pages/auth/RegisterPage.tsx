@@ -136,7 +136,8 @@ export const RegisterPage: React.FC = () => {
               />
               {errors.username && (
                 <p className="text-[11px] text-destructive">
-                  {errors.username.message}
+                  {(t.auth.register.usernameErrors as Record<string, string>)[errors.username.message || ""] ||
+                    errors.username.message}
                 </p>
               )}
             </div>

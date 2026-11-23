@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+/**
+ * Username for registration: letters and numbers only (no spaces, "/", "-" or other symbols),
+ * 3 to 40 characters, or any valid email address.
+ * Messages are keys: usernameMin, usernameMax, usernameFormat.
+ */
+const USERNAME_MAX = 40;
+export const usernameField = z
+  .string()
+  .trim()
+  .superRefine((v, ctx) => {
+    if (v.includes("@")) {
+      if (!z.string().email().safeParse(v).success) ctx.addIssue({ code: "custom", message: "usernameFormat" });
+      return;
+    }
+    if (v.length < 3) ctx.addIssue({ code: "custom", message: "usernameMin" });
+    else if (v.length > USERNAME_MAX) ctx.addIssue({ code: "custom", message: "usernameMax" });
+    else if (!/^[A-Za-z0-9]+$/.test(v)) ctx.addIssue({ code: "custom", message: "usernameFormat" });
+  });
+
 export const loginSchema = z.object({
   username: z
     .string()
@@ -94,7 +113,7 @@ export * from "./machineSchema";
 
 // Machine Owner Self-Registration Schema
 export const ownerRegisterSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters").trim(),
+  username: usernameField,
   mobile: z
     .string()
     .min(9, "Phone must be at least 9 digits")
