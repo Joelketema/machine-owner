@@ -123,6 +123,10 @@ const Field: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, va
     </div>
   );
 
+/** "PER_DAY" -> "per day" (in the current language). Empty when unknown. */
+const billingLabel = (units: Record<string, string>, code?: string | null) =>
+  code ? units[code] || enumLabel(code).toLowerCase() : "";
+
 const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; onClose: () => void }> = ({
   requestId,
   fallback,
@@ -140,6 +144,7 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
   const qty = item?.quantity || 1;
   const state = request ? requestState(request) : "open";
   const unitPrice = Number(price);
+  const billingText = item?.billingUnit && item.billingUnit !== "NO_PREFERENCE" ? billingLabel(q.billingUnits, item.billingUnit) : "";
   const priceValid = price !== "" && Number.isFinite(unitPrice) && unitPrice > 0;
 
   const submit = async () => {
@@ -209,7 +214,7 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
               <Field label={q.quantity} value={item?.quantity} />
               <Field label={q.duration} value={itemDuration(item)} />
               <Field label={q.dates} value={itemDates(item)} />
-              <Field label={q.billing} value={item?.billingUnit ? enumLabel(item.billingUnit) : null} />
+              <Field label={q.billing} value={item?.billingUnit ? billingLabel(q.billingUnits, item.billingUnit) : null} />
               <Field label={q.shift} value={item?.shiftType ? enumLabel(item.shiftType) : null} />
               <Field label={q.hoursPerDay} value={item?.workingHoursPerDay} />
               <Field label={q.usageHours} value={item?.estimatedUsageHours} />
@@ -247,17 +252,32 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
             {state === "open" && (
               <div className="space-y-3 pt-1 border-t border-border">
                 <div className="space-y-1 pt-4">
-                  <label className="text-xs font-semibold text-foreground">{q.priceLabel} *</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    inputMode="decimal"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    className={inputClass}
-                    autoFocus
-                  />
+                  <label className="text-xs font-semibold text-foreground">
+                    {q.priceLabel}
+                    {billingText ? ` (${billingText})` : ""} *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      inputMode="decimal"
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      className={`${inputClass} ${billingText ? "pr-28" : ""}`}
+                      autoFocus
+                    />
+                    {billingText && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-bold pointer-events-none">
+                        ETB / {billingText}
+                      </span>
+                    )}
+                  </div>
+                  {item?.billingUnit && (
+                    <p className="text-[11px] font-medium text-primary">
+                      {billingText ? q.billingHint.replace(/\{unit\}/g, billingText) : q.billingNoPref}
+                    </p>
+                  )}
                   <p className="text-[11px] text-muted-foreground">{q.priceTaxNote}</p>
                   {priceValid && qty > 1 && (
                     <p className="text-[11px] text-muted-foreground">
@@ -534,6 +554,11 @@ const MyQuotesTab: React.FC = () => {
                     className={`${inputClass} w-32`}
                     autoFocus
                   />
+                  {x.requestItem?.billingUnit && x.requestItem.billingUnit !== "NO_PREFERENCE" && (
+                    <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-bold whitespace-nowrap">
+                      {billingLabel(q.billingUnits, x.requestItem.billingUnit)}
+                    </span>
+                  )}
                   <button
                     onClick={savePrice}
                     disabled={updatePrice.isPending}
