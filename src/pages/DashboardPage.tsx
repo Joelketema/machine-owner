@@ -346,32 +346,6 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* First-Time Owner Benefits Callout Banner (when 0 machines registered) */}
-      {totalMachines === 0 && (
-        <div className="p-4 sm:p-5 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5 text-[#f3b53f]" />
-            </div>
-            <div>
-              <h3 className="text-xs sm:text-sm font-bold text-foreground">
-                {t.dashboard.whyFetanTitle}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl leading-relaxed">
-                {t.dashboard.whyFetanDesc}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setIsBenefitsModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-card border border-border hover:bg-muted text-foreground shrink-0 transition-colors shadow-sm"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#f3b53f]" />
-            <span>{t.dashboard.viewBenefits}</span>
-          </button>
-        </div>
-      )}
-
       <OwnerAlerts />
 
       <QuoteRequestsCard />
