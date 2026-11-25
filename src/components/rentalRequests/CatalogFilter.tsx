@@ -8,6 +8,7 @@ import {
   CatalogSubClassification,
   publicChatService,
 } from "@/services/publicChat/publicChatService";
+import { rentalRequestService } from "@/services/rentalRequest/rentalRequestService";
 
 /** What the owner picked. A model fills its type and category; a type fills its category. */
 export interface CatalogPick {
@@ -39,7 +40,10 @@ const pickFromSub = (s?: CatalogSubClassification | null): CatalogPick => ({
   ...(s ? { subClassificationId: s.id, subClassificationName: subLabel(s) } : {}),
 });
 
-/** Type-ahead over the public catalog (categories, types, models) with autofill of the parent levels. */
+/**
+ * Type-ahead over sub-categories, models and categories. Picking a model fills its sub-category and category;
+ * picking a sub-category fills its category.
+ */
 export const CatalogFilter: React.FC<{ value: CatalogPick; onChange: (v: CatalogPick) => void }> = ({ value, onChange }) => {
   const { t } = useLanguage();
   const tx = t.rentalBoard;
@@ -49,7 +53,8 @@ export const CatalogFilter: React.FC<{ value: CatalogPick; onChange: (v: Catalog
   const opts = { staleTime: 30 * 60 * 1000, refetchOnWindowFocus: false } as const;
   // Same keys as the live chat picker, so the catalog is fetched once.
   const cats = useQuery({ queryKey: ["publicChat", "catalog", "classifications"], queryFn: publicChatService.classifications, ...opts });
-  const subs = useQuery({ queryKey: ["publicChat", "catalog", "subs"], queryFn: publicChatService.subClassifications, ...opts });
+  // Sub-categories from the owner API (machine/list/sub-classification).
+  const subs = useQuery({ queryKey: ["rentalBoard", "catalog", "subs"], queryFn: rentalRequestService.subClassifications, ...opts });
   const models = useQuery({ queryKey: ["publicChat", "catalog", "models"], queryFn: publicChatService.models, ...opts });
   const loading = cats.isLoading || subs.isLoading || models.isLoading;
 
@@ -90,7 +95,8 @@ export const CatalogFilter: React.FC<{ value: CatalogPick; onChange: (v: Catalog
     if (!words.length) return [];
     const hits = all.filter((s) => words.every((w) => s.hay.includes(w)));
     const starts = (s: Suggestion) => (s.label.toLowerCase().startsWith(words[0]) ? 0 : 1);
-    const order = { category: 0, sub: 1, model: 2 };
+    // Sub-categories first, then models, then categories.
+    const order = { sub: 0, model: 1, category: 2 };
     return hits.sort((a, b) => starts(a) - starts(b) || order[a.kind] - order[b.kind]).slice(0, 10);
   }, [all, query]);
 

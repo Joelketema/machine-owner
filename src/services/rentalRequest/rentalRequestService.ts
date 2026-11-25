@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/apiClient";
 import { RentalRequest, RentalRequestFilters } from "@/types/rentalRequest";
+import { CatalogSubClassification, publicChatService } from "@/services/publicChat/publicChatService";
 
 export interface RentalRequestPage {
   items: RentalRequest[];
@@ -24,5 +25,18 @@ export const rentalRequestService = {
       items: list.filter((r: RentalRequest) => r && typeof r.id === "number"),
       total: Number.isFinite(total) ? total : null,
     };
+  },
+
+  /** GET machine/list/sub-classification (owner API); the public list if that comes back empty or fails. */
+  subClassifications: async (): Promise<CatalogSubClassification[]> => {
+    try {
+      const res = await apiClient<null, any>({ method: "GET", url: "machine/list/sub-classification" }, true);
+      const data = res.data;
+      const list = Array.isArray(data) ? data : Array.isArray(data?.result) ? data.result : [];
+      if (list.length) return list;
+    } catch {
+      /* fall back below */
+    }
+    return publicChatService.subClassifications();
   },
 };
