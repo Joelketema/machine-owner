@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
 import { BenefitsModal } from "@/components/dashboard/BenefitsModal";
 import { QuoteRequestsCard } from "@/components/dashboard/QuoteRequestsCard";
+import { RentalRequestsBoard } from "@/components/rentalRequests/RentalRequestsBoard";
 import { OwnerAlerts } from "@/components/dashboard/OwnerAlerts";
 import { SupportBubble } from "@/components/support/SupportBubble";
 import { PublicNotices } from "@/components/dashboard/PublicNotices";
@@ -374,6 +375,8 @@ export const DashboardPage: React.FC = () => {
       <OwnerAlerts />
 
       <QuoteRequestsCard />
+
+      <RentalRequestsBoard />
 
       {/* Owner's Machines Section */}
       <div className="space-y-4">

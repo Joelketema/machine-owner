@@ -63,6 +63,15 @@ export interface CreateQuotationPayload {
   remarks?: string;
 }
 
+/** QuotationCreateFromRequestItemModel: quote a rental request item directly (no quote request needed). */
+export interface CreateItemQuotationPayload {
+  quotationPrice: number;
+  /** The rental request item's id (RentalRequestDto.items[].id). */
+  requestItemId: number;
+  machineId: number;
+  remarks?: string;
+}
+
 export type RequestState = "open" | "responded" | "expired";
 
 export const requestState = (r: QuotationRequest): RequestState =>

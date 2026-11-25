@@ -49,3 +49,7 @@ export const serverMessage = (err: any, fallback: string) => {
   if (typeof data === "string" && data.trim()) return data;
   return data?.message || fallback;
 };
+
+/** "PER_DAY" -> "per day" (in the current language). Empty when unknown. */
+export const billingLabel = (units: Record<string, string>, code?: string | null) =>
+  code ? units[code] || enumLabel(code).toLowerCase() : "";

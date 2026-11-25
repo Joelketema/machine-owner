@@ -29,7 +29,9 @@ import {
   useUpdateQuotationPrice,
 } from "@/services/api/queries/useQuotationQueries";
 import { Quotation, QuotationRequest, RequestState, requestState } from "@/types/quotation";
+import { QuotePriceForm } from "@/components/quotations/QuotePriceForm";
 import {
+  billingLabel,
   byNewest,
   enumLabel,
   formatDate,
@@ -123,9 +125,6 @@ const Field: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, va
     </div>
   );
 
-/** "PER_DAY" -> "per day" (in the current language). Empty when unknown. */
-const billingLabel = (units: Record<string, string>, code?: string | null) =>
-  code ? units[code] || enumLabel(code).toLowerCase() : "";
 
 const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; onClose: () => void }> = ({
   requestId,
@@ -137,25 +136,18 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
   const { data: fetched, isLoading } = useQuotationRequest(requestId);
   const request = fetched || fallback || null;
   const create = useCreateQuotation();
-  const [price, setPrice] = useState("");
-  const [remarks, setRemarks] = useState("");
 
   const item = request?.requestItem;
-  const qty = item?.quantity || 1;
   const state = request ? requestState(request) : "open";
-  const unitPrice = Number(price);
-  const billingText = item?.billingUnit && item.billingUnit !== "NO_PREFERENCE" ? billingLabel(q.billingUnits, item.billingUnit) : "";
-  const priceValid = price !== "" && Number.isFinite(unitPrice) && unitPrice > 0;
 
-  const submit = async () => {
+  const submit = async (unitPrice: number, remarks?: string) => {
     if (!request?.id || !request.machine?.id) return;
-    if (!priceValid) return toast.error(q.priceInvalid);
     try {
       await create.mutateAsync({
         quotationPrice: unitPrice,
         quotationRequestItemId: request.id,
         machineId: Number(request.machine.id),
-        ...(remarks.trim() ? { remarks: remarks.trim() } : {}),
+        ...(remarks ? { remarks } : {}),
       });
       toast.success(q.sent);
       onClose();
@@ -250,59 +242,8 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
             {state === "expired" && <p className="text-xs text-muted-foreground">{q.expiredNote}</p>}
 
             {state === "open" && (
-              <div className="space-y-3 pt-1 border-t border-border">
-                <div className="space-y-1 pt-4">
-                  <label className="text-xs font-semibold text-foreground">
-                    {q.priceLabel}
-                    {billingText ? ` (${billingText})` : ""} *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      inputMode="decimal"
-                      value={price}
-                      onChange={(e) => setPrice(e.target.value)}
-                      className={`${inputClass} ${billingText ? "pr-28" : ""}`}
-                      autoFocus
-                    />
-                    {billingText && (
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-bold pointer-events-none">
-                        ETB / {billingText}
-                      </span>
-                    )}
-                  </div>
-                  {item?.billingUnit && (
-                    <p className="text-[11px] font-medium text-primary">
-                      {billingText ? q.billingHint.replace(/\{unit\}/g, billingText) : q.billingNoPref}
-                    </p>
-                  )}
-                  <p className="text-[11px] text-muted-foreground">{q.priceTaxNote}</p>
-                  {priceValid && qty > 1 && (
-                    <p className="text-[11px] text-muted-foreground">
-                      {q.totalHint.replace("{qty}", String(qty)).replace("{total}", formatMoney(unitPrice * qty))}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-foreground">{q.remarksLabel}</label>
-                  <textarea
-                    rows={3}
-                    value={remarks}
-                    onChange={(e) => setRemarks(e.target.value)}
-                    placeholder={q.remarksPlaceholder}
-                    className={inputClass}
-                  />
-                </div>
-                <button
-                  onClick={submit}
-                  disabled={create.isPending || !request.machine?.id}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary/90 disabled:opacity-50"
-                >
-                  {create.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                  {create.isPending ? q.sending : q.respond}
-                </button>
+              <div className="pt-4 border-t border-border">
+                <QuotePriceForm item={item} pending={create.isPending} disabled={!request.machine?.id} onSubmit={submit} />
               </div>
             )}
           </div>

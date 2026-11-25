@@ -1,5 +1,5 @@
 import { apiClient } from "@/services/api/apiClient";
-import { CreateQuotationPayload, Quotation, QuotationRequest } from "@/types/quotation";
+import { CreateItemQuotationPayload, CreateQuotationPayload, Quotation, QuotationRequest } from "@/types/quotation";
 
 const PAGE_CHUNK = 100;
 const MAX_PAGES = 20;
@@ -115,6 +115,15 @@ export const quotationService = {
   createQuotation: async (payload: CreateQuotationPayload): Promise<Quotation> => {
     const res = await apiClient<CreateQuotationPayload, Quotation>(
       { method: "POST", url: "rent/request/quotation/create", data: payload },
+      true
+    );
+    return res.data;
+  },
+
+  // POST /rent/request/quotation/create/by/request-item (quote a rental request item from the board)
+  createItemQuotation: async (payload: CreateItemQuotationPayload): Promise<Quotation> => {
+    const res = await apiClient<CreateItemQuotationPayload, Quotation>(
+      { method: "POST", url: "rent/request/quotation/create/by/request-item", data: payload },
       true
     );
     return res.data;
