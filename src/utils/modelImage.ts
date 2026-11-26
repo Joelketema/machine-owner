@@ -109,6 +109,8 @@ export const KNOWN_MODEL_SLUGS = new Set([
   "cobra",
   "double-cabin",
   "hardtop",
+  // Tanker and special purpose
+  "water-shower",
 ]);
 
 /**
