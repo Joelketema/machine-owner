@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
+import { classificationImageUrl, subClassificationImageUrl } from "@/utils/machineImage";
 import {
   FolderTree,
   Search,
@@ -168,7 +170,21 @@ export const SubClassificationsPage: React.FC = () => {
 
                       <td className="py-3.5 px-4 font-bold text-foreground">
                         <div className="flex items-center gap-2">
-                          <FolderTree className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                          {(() => {
+                            const img = subClassificationImageUrl(item) || classificationImageUrl(item.classification);
+                            return img ? (
+                              <ViewableImage
+                                src={img}
+                                title={(item.name || "").split("|")[0].trim()}
+                                subtitle={(parentType && formatTypeName(parentType)) || parentName}
+                                className="w-10 h-10 rounded-lg bg-white border border-border flex items-center justify-center p-0.5 overflow-hidden flex-shrink-0"
+                              >
+                                <img src={img} alt="" loading="lazy" className="max-w-full max-h-full object-contain" />
+                              </ViewableImage>
+                            ) : (
+                              <FolderTree className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                            );
+                          })()}
                           <span>{item.name}</span>
                         </div>
                       </td>

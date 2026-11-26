@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
 import { useOnDemand } from "@/hooks/useOnDemand";
 import { formatLocationValue } from "@/utils/location";
 import { Link, useSearchParams } from "react-router-dom";
@@ -85,11 +86,13 @@ const MachineCard: React.FC<MachineCardProps> = ({
         {/* Image Container */}
         <div className="relative w-full h-44 bg-muted/30 border-b border-border flex items-center justify-center p-3 overflow-hidden">
           {displayImageSrc ? (
-            <img
-              src={displayImageSrc}
-              alt={m.machineModel?.name || m.license}
-              className="max-h-full max-w-full object-contain"
-            />
+            <ViewableImage src={displayImageSrc} title={m.machineModel?.name || m.license || ""} subtitle={m.license || undefined} className="w-full h-full flex items-center justify-center">
+              <img
+                src={displayImageSrc}
+                alt={m.machineModel?.name || m.license}
+                className="max-h-full max-w-full object-contain"
+              />
+            </ViewableImage>
           ) : (
             <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
               <ImageOff className="w-8 h-8 stroke-[1.5]" />

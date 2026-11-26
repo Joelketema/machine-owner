@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
+import { classificationImageUrl } from "@/utils/machineImage";
 import {
   Layers,
   Search,
@@ -155,6 +157,20 @@ export const ClassificationsPage: React.FC = () => {
                     </td>
 
                     <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-3">
+                      {(() => {
+                        const img = classificationImageUrl(item);
+                        return img ? (
+                          <ViewableImage
+                            src={img}
+                            title={formatTypeName(item.type) || item.name || ""}
+                            subtitle={item.isoName || undefined}
+                            className="w-10 h-10 rounded-lg bg-white border border-border flex items-center justify-center p-0.5 overflow-hidden flex-shrink-0"
+                          >
+                            <img src={img} alt="" loading="lazy" className="max-w-full max-h-full object-contain" />
+                          </ViewableImage>
+                        ) : null;
+                      })()}
                       <div>
                         <div className="font-bold text-foreground">
                           {item.name}
@@ -164,6 +180,7 @@ export const ClassificationsPage: React.FC = () => {
                             ISO: {item.isoName}
                           </div>
                         )}
+                      </div>
                       </div>
                     </td>
 

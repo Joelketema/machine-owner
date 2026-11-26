@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
 import {
   Cpu,
   Search,
@@ -210,11 +211,13 @@ export const MachineModelsPage: React.FC = () => {
                             <div className="flex items-center gap-3">
                               <div className="w-12 h-12 rounded-xl bg-muted/40 border border-border/70 flex items-center justify-center p-1 flex-shrink-0 overflow-hidden">
                                 {modelImageUrl ? (
-                                  <img
-                                    src={modelImageUrl}
-                                    alt={item.name}
-                                    className="w-full h-full object-contain"
-                                  />
+                                  <ViewableImage src={modelImageUrl} title={item.name || ""} subtitle={(subClassificationName || "").split("|")[0].trim()} className="w-full h-full flex items-center justify-center">
+                                    <img
+                                      src={modelImageUrl}
+                                      alt={item.name}
+                                      className="w-full h-full object-contain"
+                                    />
+                                  </ViewableImage>
                                 ) : (
                                   <div className="flex items-center justify-center text-muted-foreground/40" title="No model image">
                                     <ImageOff className="w-4 h-4" />
@@ -342,11 +345,13 @@ export const MachineModelsPage: React.FC = () => {
               const detailImageUrl = getModelImageUrl(detailItem.slug);
               return detailImageUrl ? (
                 <div className="w-full h-52 rounded-2xl bg-muted/30 border border-border/80 flex items-center justify-center p-4 overflow-hidden group">
-                  <img
-                    src={detailImageUrl}
-                    alt={detailItem.name}
-                    className="max-h-full max-w-full object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-200"
-                  />
+                  <ViewableImage src={detailImageUrl} title={detailItem.name || ""} subtitle={(detailItem.subClassificationDto?.name || "").split("|")[0].trim()} className="w-full h-full flex items-center justify-center">
+                    <img
+                      src={detailImageUrl}
+                      alt={detailItem.name}
+                      className="max-h-full max-w-full object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-200"
+                    />
+                  </ViewableImage>
                 </div>
               ) : (
                 <div className="w-full h-36 rounded-2xl bg-muted/20 border border-dashed border-border flex flex-col items-center justify-center gap-2 p-4 text-muted-foreground">

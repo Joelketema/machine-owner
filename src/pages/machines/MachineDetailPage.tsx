@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
 import { useOnDemand } from "@/hooks/useOnDemand";
 import { LocationPicker } from "@/components/common/LocationPicker";
 import { asLocation, formatLocationValue } from "@/utils/location";
@@ -524,11 +525,13 @@ export const MachineDetailPage: React.FC = () => {
             <div className="space-y-2.5">
               <div className="aspect-[4/3] w-full rounded-lg bg-muted/30 border border-border flex items-center justify-center p-3 overflow-hidden relative group">
                 {displayImageSrc ? (
-                  <img
-                    src={displayImageSrc}
-                    alt={machineModel?.name || machine.license}
-                    className="max-h-full max-w-full object-contain"
-                  />
+                  <ViewableImage src={displayImageSrc} title={machineModel?.name || machine.license || ""} subtitle={machine.license || undefined} className="w-full h-full flex items-center justify-center">
+                    <img
+                      src={displayImageSrc}
+                      alt={machineModel?.name || machine.license}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </ViewableImage>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-muted-foreground/60 gap-1.5">
                     <ImageOff className="w-10 h-10 stroke-[1.5]" />

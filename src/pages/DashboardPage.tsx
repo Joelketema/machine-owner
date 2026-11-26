@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
 import { formatLocationValue } from "@/utils/location";
 import { Link } from "react-router-dom";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -67,11 +68,13 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
       <div>
         <div className="relative w-full h-40 bg-muted/30 border-b border-border flex items-center justify-center p-3 overflow-hidden">
           {displayImageSrc ? (
-            <img
-              src={displayImageSrc}
-              alt={m.machineModel?.name || m.license || "Machine"}
-              className="max-h-full max-w-full object-contain"
-            />
+            <ViewableImage src={displayImageSrc} title={m.machineModel?.name || m.license || "Machine"} subtitle={m.license || undefined} className="w-full h-full flex items-center justify-center">
+              <img
+                src={displayImageSrc}
+                alt={m.machineModel?.name || m.license || "Machine"}
+                className="max-h-full max-w-full object-contain"
+              />
+            </ViewableImage>
           ) : (
             <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
               <ImageOff className="w-7 h-7 stroke-[1.5]" />

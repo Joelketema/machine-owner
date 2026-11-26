@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
 import { toast } from "sonner";
 import { Check, ImageOff, Loader2, Truck, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
@@ -132,9 +133,13 @@ export const QuoteItemModal: React.FC<{ request: RentalRequest; item: RentalRequ
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 p-5 border-b border-border">
-          <div className="w-14 h-14 rounded-xl bg-muted/40 border border-border flex items-center justify-center overflow-hidden shrink-0">
+          <ViewableImage
+            src={img}
+            title={itemTitle(item)}
+            className="w-14 h-14 rounded-xl bg-muted/40 border border-border flex items-center justify-center overflow-hidden shrink-0"
+          >
             {img ? <img src={img} alt="" className="max-w-full max-h-full object-contain" /> : <Truck className="w-5 h-5 text-muted-foreground" />}
-          </div>
+          </ViewableImage>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {tx.modalTitle} · {tx.requestFor.replace("{id}", String(request.id))}

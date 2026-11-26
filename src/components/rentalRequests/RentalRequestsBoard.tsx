@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { ViewableImage } from "@/components/common/ImageViewer";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -38,14 +39,18 @@ const STATUS_STYLES: Record<string, string> = {
   REJECTED: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
 };
 
-const Thumb: React.FC<{ src: string | null; size: string; small?: boolean }> = ({ src, size, small }) => (
-  <div className={`${size} rounded-lg bg-muted/40 border border-border flex items-center justify-center overflow-hidden shrink-0`}>
+const Thumb: React.FC<{ src: string | null; size: string; small?: boolean; title: string }> = ({ src, size, small, title }) => (
+  <ViewableImage
+    src={src}
+    title={title}
+    className={`${size} rounded-lg bg-muted/40 border border-border flex items-center justify-center overflow-hidden shrink-0 hover:border-primary/50 transition-colors`}
+  >
     {src ? (
       <img src={src} alt="" loading="lazy" className="max-w-full max-h-full object-contain p-0.5" />
     ) : (
       <Truck className={`${small ? "w-4 h-4" : "w-5 h-5"} text-muted-foreground/60`} />
     )}
-  </div>
+  </ViewableImage>
 );
 
 const projectPlace = (r: RentalRequest, lang: string) =>
@@ -63,7 +68,7 @@ const ItemRow: React.FC<{ item: RentalRequestItem; quote?: Quotation; onQuote: (
 
   return (
     <li className="flex items-center gap-2.5 p-2 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 transition-colors">
-      <Thumb src={requestItemImageUrl(item)} size="w-11 h-11" small />
+      <Thumb src={requestItemImageUrl(item)} title={itemTitle(item)} size="w-11 h-11" small />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <p className="text-xs font-bold text-foreground truncate">{itemTitle(item)}</p>
@@ -113,7 +118,7 @@ const RequestCard: React.FC<{
   return (
     <article className="rounded-xl border border-border bg-card p-4 space-y-3">
       <div className="flex items-start gap-3">
-        <Thumb src={requestItemImageUrl(items[0])} size="w-16 h-16" />
+        <Thumb src={requestItemImageUrl(items[0])} title={items[0] ? itemTitle(items[0]) : ""} size="w-16 h-16" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-mono font-bold text-muted-foreground">{tx.request.replace("{id}", String(r.id))}</span>
