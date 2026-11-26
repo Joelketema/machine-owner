@@ -111,7 +111,8 @@ export const KNOWN_MODEL_SLUGS = new Set([
  */
 export function getModelImageUrl(slug?: string | null): string | null {
   if (!slug) return null;
-  const cleanSlug = slug.toLowerCase().trim().replace(/_/g, "-");
+  // "HOWO TX 430HP 8×4" -> "howo-tx-430hp-8x4"
+  const cleanSlug = slug.toLowerCase().trim().replace(/×/g, "x").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   if (KNOWN_MODEL_SLUGS.has(cleanSlug)) {
     return `/${cleanSlug}.png`;
   }

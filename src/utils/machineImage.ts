@@ -73,7 +73,7 @@ const TYPE_IMAGES = new Set([
 
 /** "Crawler Excavator | EXCAVATORS" -> "crawler-excavator" */
 export const toSlug = (raw?: string | null) =>
-  (raw || "").split("|")[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  (raw || "").split("|")[0].trim().toLowerCase().replace(/×/g, "x").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 type Named = { name?: string | null; slug?: string | null; [key: string]: any } | null | undefined;
 
