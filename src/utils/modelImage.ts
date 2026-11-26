@@ -49,6 +49,12 @@ export const KNOWN_MODEL_SLUGS = new Set([
   "howo-tx-336hp-6x4",
   "howo-tx-400-8x4",
   "howo-tx-430hp-8x4",
+  // Production HOWO dump truck slugs ("HOWO 6×4" -> howo-6x4)
+  "howo-6x4",
+  "howo-8x4",
+  "howo-nx-380hp-6x4",
+  "howo-nx-6x4",
+  "howo-tx",
   "hyundai-hx220a",
   "hyundai-hx300a",
   "hyundai-hx350a",
