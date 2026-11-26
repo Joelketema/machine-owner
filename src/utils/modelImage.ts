@@ -102,6 +102,7 @@ export const KNOWN_MODEL_SLUGS = new Set([
   // Four wheel drive
   "cobra",
   "double-cabin",
+  "hardtop",
 ]);
 
 /**
