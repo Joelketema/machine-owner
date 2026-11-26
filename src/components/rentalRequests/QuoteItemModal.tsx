@@ -5,6 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useGetMachineList } from "@/services/api/queries/useMachineQueries";
 import { useCreateItemQuotation } from "@/services/api/queries/useQuotationQueries";
 import { QuotePriceForm } from "@/components/quotations/QuotePriceForm";
+import { NoMachinesNotice } from "@/components/quotations/NoMachinesNotice";
 import { Machine } from "@/types/machine";
 import { RentalRequestItem } from "@/types/quotation";
 import { RentalRequest } from "@/types/rentalRequest";
@@ -49,7 +50,9 @@ export const QuoteItemModal: React.FC<{ request: RentalRequest; item: RentalRequ
   const { t, translateStatus } = useLanguage();
   const tx = t.rentalBoard;
   const q = t.quotations;
-  const { data: machines = [], isLoading } = useGetMachineList();
+  const { data: machines = [], isLoading, isError } = useGetMachineList();
+  // Machine list loaded and empty: the owner has nothing to bid with yet.
+  const noMachines = !isLoading && !isError && machines.length === 0;
   const create = useCreateItemQuotation();
   const statusText = (v?: string | null) => {
     const label = translateStatus(v);
@@ -152,76 +155,82 @@ export const QuoteItemModal: React.FC<{ request: RentalRequest; item: RentalRequ
             </div>
           )}
 
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-foreground">{tx.chooseMachine} *</p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {levels.map((l) => (
-                <button
-                  key={l.key}
-                  type="button"
-                  onClick={() => setLevel(l.key)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
-                    level === l.key ? "bg-primary text-white border-primary" : "bg-card text-foreground border-border hover:bg-muted"
-                  }`}
-                >
-                  {l.label} <span className="opacity-70">({counts[l.key] ?? 0})</span>
-                </button>
-              ))}
-              <label className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground cursor-pointer">
-                <input type="checkbox" checked={availableOnly} onChange={(e) => setAvailableOnly(e.target.checked)} className="accent-primary" />
-                {tx.availableOnly}
-              </label>
-            </div>
+          {noMachines ? (
+            <NoMachinesNotice onClose={onClose} />
+          ) : (
+            <>
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-foreground">{tx.chooseMachine} *</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {levels.map((l) => (
+                    <button
+                      key={l.key}
+                      type="button"
+                      onClick={() => setLevel(l.key)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                        level === l.key ? "bg-primary text-white border-primary" : "bg-card text-foreground border-border hover:bg-muted"
+                      }`}
+                    >
+                      {l.label} <span className="opacity-70">({counts[l.key] ?? 0})</span>
+                    </button>
+                  ))}
+                  <label className="ml-auto inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground cursor-pointer">
+                    <input type="checkbox" checked={availableOnly} onChange={(e) => setAvailableOnly(e.target.checked)} className="accent-primary" />
+                    {tx.availableOnly}
+                  </label>
+                </div>
 
-            {isLoading ? (
-              <div className="py-6 flex justify-center">
-                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                {isLoading ? (
+                  <div className="py-6 flex justify-center">
+                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : shown.length === 0 ? (
+                  <p className="p-3 rounded-lg border border-dashed border-border text-[11px] text-muted-foreground text-center">{tx.noMachines}</p>
+                ) : (
+                  <ul className="max-h-56 overflow-y-auto space-y-1.5 pr-0.5">
+                    {shown.map((m) => {
+                      const id = Number(m.id);
+                      const selected = id === machineId;
+                      const mImg = requestItemImageUrl({ machineModel: m.machineModel as any });
+                      return (
+                        <li key={m.id}>
+                          <button
+                            type="button"
+                            onClick={() => setMachineId(id)}
+                            className={`w-full flex items-center gap-2.5 p-2 rounded-lg border text-left transition-colors ${
+                              selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/50"
+                            }`}
+                          >
+                            <span className="w-9 h-9 rounded-md bg-muted/40 flex items-center justify-center overflow-hidden shrink-0">
+                              {mImg ? <img src={mImg} alt="" className="max-w-full max-h-full object-contain" /> : <ImageOff className="w-3.5 h-3.5 text-muted-foreground" />}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-xs font-bold text-foreground truncate">{machineName(m)}</span>
+                              <span className="block text-[10px] text-muted-foreground truncate">
+                                {[m.machineModel?.subClassificationDto?.name?.split("|")[0]?.trim(), m.yearManufactured].filter(Boolean).join(" · ")}
+                              </span>
+                            </span>
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                isAvailable(m) ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              {statusText(m.currentStatus)}
+                            </span>
+                            {selected && <Check className="w-4 h-4 text-primary shrink-0" />}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
-            ) : shown.length === 0 ? (
-              <p className="p-3 rounded-lg border border-dashed border-border text-[11px] text-muted-foreground text-center">{tx.noMachines}</p>
-            ) : (
-              <ul className="max-h-56 overflow-y-auto space-y-1.5 pr-0.5">
-                {shown.map((m) => {
-                  const id = Number(m.id);
-                  const selected = id === machineId;
-                  const mImg = requestItemImageUrl({ machineModel: m.machineModel as any });
-                  return (
-                    <li key={m.id}>
-                      <button
-                        type="button"
-                        onClick={() => setMachineId(id)}
-                        className={`w-full flex items-center gap-2.5 p-2 rounded-lg border text-left transition-colors ${
-                          selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/50"
-                        }`}
-                      >
-                        <span className="w-9 h-9 rounded-md bg-muted/40 flex items-center justify-center overflow-hidden shrink-0">
-                          {mImg ? <img src={mImg} alt="" className="max-w-full max-h-full object-contain" /> : <ImageOff className="w-3.5 h-3.5 text-muted-foreground" />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs font-bold text-foreground truncate">{machineName(m)}</span>
-                          <span className="block text-[10px] text-muted-foreground truncate">
-                            {[m.machineModel?.subClassificationDto?.name?.split("|")[0]?.trim(), m.yearManufactured].filter(Boolean).join(" · ")}
-                          </span>
-                        </span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            isAvailable(m) ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground"
-                          }`}
-                        >
-                          {statusText(m.currentStatus)}
-                        </span>
-                        {selected && <Check className="w-4 h-4 text-primary shrink-0" />}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
 
-          <div className="pt-4 border-t border-border">
-            <QuotePriceForm item={item} pending={create.isPending} disabled={machineId == null} onSubmit={submit} />
-          </div>
+              <div className="pt-4 border-t border-border">
+                <QuotePriceForm item={item} pending={create.isPending} disabled={machineId == null} onSubmit={submit} />
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

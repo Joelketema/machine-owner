@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useOnDemand } from "@/hooks/useOnDemand";
 import { formatLocationValue } from "@/utils/location";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/common/PageHeader";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -204,6 +204,15 @@ export const MachinesPage: React.FC<MachinesPageProps> = ({
   const [operatingStatusFilter, setOperatingStatusFilter] =
     useState<string>("ALL");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  // /machines?register=1 (from the quote dialogs) opens the register form.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("register") !== "1") return;
+    setIsCreateModalOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("register");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const {
     data: machines = [],

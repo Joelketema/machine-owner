@@ -30,6 +30,8 @@ import {
 } from "@/services/api/queries/useQuotationQueries";
 import { Quotation, QuotationRequest, RequestState, requestState } from "@/types/quotation";
 import { QuotePriceForm } from "@/components/quotations/QuotePriceForm";
+import { NoMachinesNotice } from "@/components/quotations/NoMachinesNotice";
+import { useGetMachineList } from "@/services/api/queries/useMachineQueries";
 import {
   billingLabel,
   byNewest,
@@ -136,6 +138,9 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
   const { data: fetched, isLoading } = useQuotationRequest(requestId);
   const request = fetched || fallback || null;
   const create = useCreateQuotation();
+  const machines = useGetMachineList();
+  // Machine list loaded and empty: the owner has nothing to bid with yet.
+  const noMachines = machines.isSuccess && (machines.data?.length ?? 0) === 0;
 
   const item = request?.requestItem;
   const state = request ? requestState(request) : "open";
@@ -243,7 +248,11 @@ const RequestModal: React.FC<{ requestId: number; fallback?: QuotationRequest; o
 
             {state === "open" && (
               <div className="pt-4 border-t border-border">
-                <QuotePriceForm item={item} pending={create.isPending} disabled={!request.machine?.id} onSubmit={submit} />
+                {noMachines ? (
+                  <NoMachinesNotice onClose={onClose} />
+                ) : (
+                  <QuotePriceForm item={item} pending={create.isPending} disabled={!request.machine?.id} onSubmit={submit} />
+                )}
               </div>
             )}
           </div>
