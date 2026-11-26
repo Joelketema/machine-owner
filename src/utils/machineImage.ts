@@ -58,6 +58,9 @@ const SUB_SLUGS = new Set([
   "wheel-dozer",
   "wheel-excavator",
   "wheel-trencher",
+  // Four wheel drive
+  "pick-up",
+  "suv",
 ]);
 
 /** Category pictures in public/{type}.png, keyed by the classification "type" (e.g. DUMP_TRUCKS). */
@@ -65,6 +68,7 @@ const TYPE_IMAGES = new Set([
   "asphalt_pavers", "batching_plants", "boring_machines", "concrete_mixers", "concrete_pumps", "cranes", "crushers",
   "demolition_excavators", "dozers", "drilling_rigs", "dump_trucks", "excavators", "forklifts", "graders", "loaders",
   "milling_machines", "pile_drivers", "road_reclaimers", "rollers_compactors", "scrapers", "telehandlers", "trenchers",
+  "four_wheel_drive",
 ]);
 
 /** "Crawler Excavator | EXCAVATORS" -> "crawler-excavator" */

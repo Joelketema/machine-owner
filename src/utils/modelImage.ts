@@ -99,6 +99,9 @@ export const KNOWN_MODEL_SLUGS = new Set([
   "xcmg-xe215c",
   "xcmg-xe225dn",
   "xcmg-xe370ca",
+  // Four wheel drive
+  "cobra",
+  "double-cabin",
 ]);
 
 /**
