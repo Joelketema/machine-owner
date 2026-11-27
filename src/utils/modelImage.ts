@@ -111,8 +111,9 @@ export const KNOWN_MODEL_SLUGS = new Set([
   "hardtop",
   // Tanker and special purpose
   "water-shower",
-  // Backhoe loader model B730
+  // Backhoe loader model B730 (old slug, then bobcat-b730)
   "wheeled-backhoe-loader",
+  "bobcat-b730",
 ]);
 
 /**
