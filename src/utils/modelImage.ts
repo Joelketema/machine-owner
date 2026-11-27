@@ -111,6 +111,8 @@ export const KNOWN_MODEL_SLUGS = new Set([
   "hardtop",
   // Tanker and special purpose
   "water-shower",
+  // Backhoe loader model B730
+  "wheeled-backhoe-loader",
 ]);
 
 /**

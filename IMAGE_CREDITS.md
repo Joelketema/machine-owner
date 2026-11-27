@@ -11,5 +11,6 @@ Photos from Wikimedia Commons, resized to 480 px wide and saved as PNG.
 | double-cabin.png | [2020 Toyota Hilux Revo 4x4 Double-Cab 2.8 Rocco](https://commons.wikimedia.org/wiki/File:2020_Toyota_Hilux_Revo_4x4_Double-Cab_2.8_Rocco.jpg) | Chanokchon | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | hardtop.png | [Toyota Land Cruiser GRJ 78](https://commons.wikimedia.org/wiki/File:Toyota_Land_Cruiser_GRJ_78.jpg) | 4x4pro | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | tanker_and_special_purpose.png | [Oxfam is providing clean water to over 100,000 refugees in Gambella, Ethiopia](https://commons.wikimedia.org/wiki/File:Oxfam_is_providing_clean_water_to_over_100,000_refugees_in_Gambella,_Ethiopia_(15136450372).jpg) | Oxfam East Africa | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| wheeled-backhoe-loader.png | [Backhoe loader Cat420E left](https://commons.wikimedia.org/wiki/File:Backhoe_loader_Cat420E_left.jpg) | Shaun Greiner | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 
 `water-shower.png` is a photo supplied by the project owner, not from Wikimedia Commons.
