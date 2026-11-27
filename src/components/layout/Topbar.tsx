@@ -1,5 +1,9 @@
-import React from "react";
-import { Menu, Search, Globe } from "lucide-react";
+import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Menu, Search, Globe, HelpCircle, ShieldCheck, ShieldAlert, MapPin } from "lucide-react";
+import { BenefitsModal } from "@/components/dashboard/BenefitsModal";
+import { CreateMachineModal } from "@/components/machines/CreateMachineModal";
+import { MACHINE_QUERY_KEYS } from "@/services/api/queries/useMachineQueries";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
@@ -25,7 +29,18 @@ export const Topbar: React.FC<TopbarProps> = ({
     user?.name?.trim() ||
     t.brand.role;
 
+  const queryClient = useQueryClient();
+  const [isBenefitsOpen, setIsBenefitsOpen] = useState(false);
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+
+  const isVerified =
+    account?.registrationStatus === "APPROVED" ||
+    (account as any)?.registrationStatus === "VERIFIED";
+  const place = [account?.city, account?.region].filter(Boolean).join(", ");
+  const handle = account?.username ? `@${account.username}` : "";
+
   return (
+    <>
     <header
       className={`fixed top-0 right-0 z-20 h-16 border-b border-border bg-card transition-all duration-300 ${
         isSidebarCollapsed ? "lg:left-20" : "lg:left-64"
@@ -55,6 +70,17 @@ export const Topbar: React.FC<TopbarProps> = ({
 
       {/* Right Actions */}
       <div className="flex items-center gap-2 sm:gap-2.5">
+        {/* What makes us different */}
+        <button
+          type="button"
+          onClick={() => setIsBenefitsOpen(true)}
+          className="p-2 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          title={t.dashboard.whatMakesUsDifferent}
+          aria-label={t.dashboard.whatMakesUsDifferent}
+        >
+          <HelpCircle className="w-4 h-4" />
+        </button>
+
         {/* Language Switcher EN | አማ */}
         <div
           className="inline-flex items-center rounded-xl border border-border bg-muted/40 p-0.5 text-xs font-bold"
@@ -95,27 +121,71 @@ export const Topbar: React.FC<TopbarProps> = ({
         {/* Notifications Icon */}
         <NotificationBell />
 
-        {/* User Pill */}
-        <div className="flex items-center gap-2.5 pl-2 border-l border-border/80">
+        {/* Profile: name, verification and location */}
+        <div className="flex items-center gap-2.5 pl-2 border-l border-border/80 min-w-0">
           <div className="relative shrink-0">
             <div className="w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-xs flex items-center justify-center border border-primary/30">
               {displayName ? displayName.charAt(0).toUpperCase() : "O"}
             </div>
-            <span
-              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-card"
-              title={t.brand.active}
-            />
+            {account && (
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-card ${
+                  isVerified ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+                title={isVerified ? t.status.verifiedOwner : t.status.pendingVerification}
+              />
+            )}
           </div>
-          <div className="hidden sm:block text-left">
-            <p className="text-xs font-bold text-foreground leading-tight truncate max-w-[140px]">
-              {displayName}
-            </p>
-            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold leading-tight">
-              {t.brand.active}
-            </p>
+          <div className="hidden sm:block text-left min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <p className="text-xs font-bold text-foreground leading-tight truncate max-w-[180px]">
+                {displayName}
+              </p>
+              {account &&
+                (isVerified ? (
+                  <span
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0"
+                    title={t.status.verifiedOwner}
+                  >
+                    <ShieldCheck className="w-3 h-3" />
+                    <span className="hidden xl:inline">{t.status.verifiedOwner}</span>
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0"
+                    title={t.status.pendingVerification}
+                  >
+                    <ShieldAlert className="w-3 h-3" />
+                    <span className="hidden xl:inline">{t.status.pendingVerification}</span>
+                  </span>
+                ))}
+            </div>
+            {(handle || place) && (
+              <p className="flex items-center gap-1 text-[10px] text-muted-foreground leading-tight mt-0.5 truncate max-w-[240px]">
+                {place && <MapPin className="w-3 h-3 shrink-0" />}
+                <span className="truncate">{[handle, place].filter(Boolean).join(" • ")}</span>
+              </p>
+            )}
           </div>
         </div>
       </div>
     </header>
+
+    <BenefitsModal
+      isOpen={isBenefitsOpen}
+      onClose={() => setIsBenefitsOpen(false)}
+      onRegisterClick={() => {
+        setIsBenefitsOpen(false);
+        setIsRegisterOpen(true);
+      }}
+    />
+    <CreateMachineModal
+      isOpen={isRegisterOpen}
+      onClose={() => {
+        setIsRegisterOpen(false);
+        queryClient.invalidateQueries({ queryKey: MACHINE_QUERY_KEYS.lists() });
+      }}
+    />
+    </>
   );
 };

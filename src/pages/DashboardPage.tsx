@@ -11,7 +11,6 @@ import { RentalRequestsBoard } from "@/components/rentalRequests/RentalRequestsB
 import { OwnerAlerts } from "@/components/dashboard/OwnerAlerts";
 import { SupportBubble } from "@/components/support/SupportBubble";
 import { PublicNotices } from "@/components/dashboard/PublicNotices";
-import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 import {
@@ -23,8 +22,6 @@ import { getModelImageUrl } from "@/utils/modelImage";
 import {
   Truck,
   Plus,
-  RefreshCw,
-  Building2,
   ShieldCheck,
   ShieldAlert,
   Calendar,
@@ -32,7 +29,6 @@ import {
   Eye,
   ArrowRight,
   ImageOff,
-  Settings,
   Sparkles,
 } from "lucide-react";
 
@@ -152,24 +148,17 @@ const DashboardMachineCard: React.FC<{ machine: Machine }> = ({ machine: m }) =>
 };
 
 export const DashboardPage: React.FC = () => {
-  const { user } = useAuth();
   const { t } = useLanguage();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isBenefitsModalOpen, setIsBenefitsModalOpen] = useState(false);
   const [isSplashOpen, setIsSplashOpen] = useState(false);
 
-  const {
-    data: account,
-    isLoading: isLoadingAccount,
-    refetch: refetchAccount,
-    isRefetching: isRefetchingAccount,
-  } = useGetMyAccountDetail();
+  const { isLoading: isLoadingAccount } = useGetMyAccountDetail();
 
   const {
     data: machines = [],
     isLoading: isLoadingMachines,
     refetch: refetchMachines,
-    isRefetching: isRefetchingMachines,
   } = useGetMachineList();
 
   // Automatic splash dialog for first-time owners
@@ -194,23 +183,6 @@ export const DashboardPage: React.FC = () => {
     setIsSplashOpen(false);
   };
 
-  const handleRefresh = () => {
-    refetchAccount();
-    refetchMachines();
-  };
-
-  const isRefreshing = isRefetchingAccount || isRefetchingMachines;
-
-  const ownerDisplayName =
-    account?.businessName?.trim() ||
-    account?.username?.trim() ||
-    user?.name?.trim() ||
-    t.brand.role;
-
-  const isAccountVerified =
-    account?.registrationStatus === "APPROVED" ||
-    (account as any)?.registrationStatus === "VERIFIED";
-
   const totalMachines = machines.length;
 
   if (isLoadingAccount && isLoadingMachines) {
@@ -221,88 +193,6 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-6">
       {/* Announcements from the admin, first thing after login */}
       <PublicNotices audience="OWNER" />
-
-      {/* Welcome Banner */}
-      <div className="rounded-xl border border-border bg-card p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-base shrink-0">
-              {ownerDisplayName ? (
-                ownerDisplayName.charAt(0).toUpperCase()
-              ) : (
-                <Building2 className="w-5 h-5" />
-              )}
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
-                  {t.dashboard.welcome}, {ownerDisplayName}
-                </h1>
-                {account &&
-                  (isAccountVerified ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>{t.status.verifiedOwner}</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                      <ShieldAlert className="w-3.5 h-3.5" />
-                      <span>{t.status.pendingVerification}</span>
-                    </span>
-                  ))}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {account?.username ? `@${account.username}` : ""}
-                {account?.username && (account?.region || account?.city)
-                  ? " • "
-                  : ""}
-                {account?.region || account?.city
-                  ? [account.city, account.region].filter(Boolean).join(", ")
-                  : t.dashboard.subtitleFallback}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* What Makes Us Different / Benefits Button */}
-            <button
-              onClick={() => setIsBenefitsModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors shadow-sm"
-              title={t.dashboard.whatMakesUsDifferent}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#f3b53f]" />
-              <span>{t.dashboard.whatMakesUsDifferent}</span>
-            </button>
-
-            <button
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`}
-              />
-              <span>{t.common.refresh}</span>
-            </button>
-
-            <Link
-              to="/settings"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-border bg-card hover:bg-muted text-foreground transition-colors"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              <span>{t.dashboard.accountSettings}</span>
-            </Link>
-
-            <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{t.dashboard.registerMachine}</span>
-            </button>
-          </div>
-        </div>
-      </div>
 
       <OwnerAlerts />
 
@@ -333,6 +223,13 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t.dashboard.registerMachine}</span>
+            </button>
             {totalMachines > 0 && (
               <Link
                 to="/machines"
