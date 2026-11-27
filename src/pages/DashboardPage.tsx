@@ -212,15 +212,6 @@ export const DashboardPage: React.FC = () => {
     (account as any)?.registrationStatus === "VERIFIED";
 
   const totalMachines = machines.length;
-  const availableMachines = machines.filter(
-    (m) => m?.currentStatus?.toUpperCase() === "AVAILABLE"
-  ).length;
-  const rentedMachines = machines.filter(
-    (m) => m?.currentStatus?.toUpperCase() === "RENTED"
-  ).length;
-  const pendingApprovalMachines = machines.filter(
-    (m) => m?.registrationStatus !== "APPROVED"
-  ).length;
 
   if (isLoadingAccount && isLoadingMachines) {
     return <LoadingSpinner message={t.dashboard.loading} />;
@@ -309,42 +300,6 @@ export const DashboardPage: React.FC = () => {
               <Plus className="w-3.5 h-3.5" />
               <span>{t.dashboard.registerMachine}</span>
             </button>
-          </div>
-        </div>
-
-        {/* Live Fleet Summary Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-border/60">
-          <div className="p-3 rounded-lg bg-muted/30 border border-border">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t.dashboard.registeredMachines}
-            </span>
-            <p className="text-xl font-bold text-foreground mt-0.5">
-              {totalMachines}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/30 border border-border">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t.dashboard.available}
-            </span>
-            <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-              {availableMachines}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/30 border border-border">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t.dashboard.currentlyRented}
-            </span>
-            <p className="text-xl font-bold text-sky-600 dark:text-sky-400 mt-0.5">
-              {rentedMachines}
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-muted/30 border border-border">
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {t.dashboard.pendingApproval}
-            </span>
-            <p className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">
-              {pendingApprovalMachines}
-            </p>
           </div>
         </div>
       </div>

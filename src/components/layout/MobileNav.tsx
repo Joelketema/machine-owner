@@ -8,15 +8,18 @@ import {
   Settings,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { CountBadge } from "./CountBadge";
+import { NavCount, useNavCounts } from "./useNavCounts";
 
 export const MobileNav: React.FC = () => {
   const { t } = useLanguage();
+  const counts = useNavCounts();
 
-  const navItems = [
+  const navItems: { label: string; path: string; icon: React.ComponentType<{ className?: string }>; count?: NavCount }[] = [
     { label: t.nav.dashboard, path: "/", icon: LayoutDashboard },
-    { label: t.nav.machines, path: "/machines", icon: Truck },
-    { label: t.nav.contracts, path: "/contracts", icon: FileText },
-    { label: t.nav.quotesShort, path: "/quotations", icon: FileCheck },
+    { label: t.nav.machines, path: "/machines", icon: Truck, count: counts.machines },
+    { label: t.nav.contracts, path: "/contracts", icon: FileText, count: counts.contracts },
+    { label: t.nav.quotesShort, path: "/quotations", icon: FileCheck, count: counts.quotations },
     { label: t.nav.settingsShort, path: "/settings", icon: Settings },
   ];
 
@@ -40,11 +43,12 @@ export const MobileNav: React.FC = () => {
             {({ isActive }) => (
               <>
                 <div
-                  className={`p-1 rounded-lg transition-colors ${
+                  className={`relative p-1 rounded-lg transition-colors ${
                     isActive ? "bg-primary/10 text-primary" : ""
                   }`}
                 >
                   <Icon className="w-5 h-5" />
+                  {item.count && <CountBadge n={item.count.n} tone={item.count.tone} corner />}
                 </div>
                 <span className="text-[10px] mt-0.5 tracking-tight truncate max-w-[64px]">
                   {item.label}

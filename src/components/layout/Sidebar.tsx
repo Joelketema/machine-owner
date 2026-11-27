@@ -18,7 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useGetMyAccountDetail } from "@/services/api/queries/useAccountQueries";
 import { SupportModal } from "@/components/support/SupportModal";
-import { usePendingQuoteCount } from "@/services/api/queries/useQuotationQueries";
+import { useNavCounts } from "./useNavCounts";
 import { NavEntry, NavTree } from "./NavTree";
 
 interface SidebarProps {
@@ -50,7 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     user?.email ||
     "";
 
-  const { data: waitingQuotes = 0 } = usePendingQuoteCount();
+  const counts = useNavCounts();
 
   const menuItems: NavEntry[] = [
     {
@@ -63,18 +63,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: t.nav.machines,
       path: "/machines",
       icon: Truck,
+      badge: counts.machines.n,
+      badgeTone: counts.machines.tone,
     },
     {
       label: t.nav.contracts,
       path: "/contracts",
       icon: FileText,
+      badge: counts.contracts.n,
+      badgeTone: counts.contracts.tone,
     },
     {
       label: t.nav.quotations,
       path: "/quotations",
       icon: FileCheck,
-      badge: waitingQuotes,
-      badgeTone: "alert",
+      badge: counts.quotations.n,
+      badgeTone: counts.quotations.tone,
     },
     {
       label: t.nav.settings,
