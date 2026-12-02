@@ -28,6 +28,7 @@ export const KNOWN_MODEL_SLUGS = new Set([
   "hitachi-zx150w-7",
   "hitachi-zx180w-7",
   "hitachi-zx200-5g",
+  "zx220lc-5g", // Hitachi ZX220LC-5G (model 873; its slug has no brand prefix)
   "hitachi-zx210lc-6",
   "hitachi-zx220w-7",
   "hitachi-zx225us-7",
